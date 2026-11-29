@@ -145,6 +145,7 @@ public class DownloadItem : ObservableObject
                 OnPropertyChanged(nameof(IsCompleted));
                 OnPropertyChanged(nameof(IsIndeterminate));
                 OnPropertyChanged(nameof(CanSendToVideoTrimmer));
+                OnPropertyChanged(nameof(StatusLabel));
             }
         }
     }
@@ -152,6 +153,16 @@ public class DownloadItem : ObservableObject
     public bool IsRunning => Status is TaskState.Downloading or TaskState.FetchingInfo or TaskState.Converting;
     public bool IsCompleted => Status == TaskState.Completed;
     public bool CanSendToVideoTrimmer => IsCompleted && !IsAudioOnly;
+    public string StatusLabel => Status switch
+    {
+        TaskState.FetchingInfo => "กำลังดึงข้อมูล",
+        TaskState.Downloading => "กำลังดาวน์โหลด",
+        TaskState.Converting => "กำลังประมวลผล",
+        TaskState.Completed => "เสร็จสมบูรณ์",
+        TaskState.Failed => "ไม่สำเร็จ",
+        TaskState.Cancelled => "ยกเลิกแล้ว",
+        _ => "รอในคิว"
+    };
 
     private string _statusMessage = "รอในคิว...";
     public string StatusMessage { get => _statusMessage; set => SetProperty(ref _statusMessage, value); }
@@ -214,12 +225,21 @@ public class ConversionItem : ObservableObject
             {
                 OnPropertyChanged(nameof(IsRunning));
                 OnPropertyChanged(nameof(IsCompleted));
+                OnPropertyChanged(nameof(StatusLabel));
             }
         }
     }
 
     public bool IsRunning => Status == TaskState.Converting;
     public bool IsCompleted => Status == TaskState.Completed;
+    public string StatusLabel => Status switch
+    {
+        TaskState.Converting => "กำลังแปลง",
+        TaskState.Completed => "เสร็จสมบูรณ์",
+        TaskState.Failed => "ไม่สำเร็จ",
+        TaskState.Cancelled => "ยกเลิกแล้ว",
+        _ => "รอในคิว"
+    };
 
     private string _usedEncoder = string.Empty;
     public string UsedEncoder { get => _usedEncoder; set => SetProperty(ref _usedEncoder, value); }

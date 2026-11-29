@@ -60,7 +60,7 @@ public sealed class GpuCapabilityService
     {
         var command = Cli.Wrap(path).WithArguments(new[]
         {
-            "-hide_banner", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=128x128:r=1",
+            "-hide_banner", "-nostdin", "-loglevel", "error", "-f", "lavfi", "-i", "color=c=black:s=256x256:r=1",
             "-frames:v", "1", "-an", "-c:v", "h264_nvenc", "-f", "null", "-"
         }).WithValidation(CommandResultValidation.None);
         var exitCode = -1;

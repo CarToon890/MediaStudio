@@ -8,218 +8,344 @@
              xmlns:viewmodels="clr-namespace:MediaStudio.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=viewmodels:TrimmerViewModel}"
-             d:DesignHeight="700" d:DesignWidth="900">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><Grid Margin="24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+             d:DesignHeight="700" d:DesignWidth="1040"
+             AllowDrop="True" PreviewDragOver="UserControl_PreviewDragOver" Drop="UserControl_Drop" PreviewKeyDown="UserControl_PreviewKeyDown">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Grid Margin="24">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-        <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,20">
-            <TextBlock Text="ตัดวิดีโอ" Style="{StaticResource PageTitle}"/>
-            <TextBlock Text="{Binding InputContext}" Style="{StaticResource SecondaryText}" Margin="0,0,0,8"/>
-            <Expander Header="วิธีใช้" Margin="0,0,0,8"><TextBlock Text="เลือกไฟล์ เลือกช่วงเริ่มและสิ้นสุด แล้วตรวจโฟลเดอร์ก่อนตัด การตัดแบบไม่เข้ารหัสใหม่อาจคลาดจากจุดที่เลือกตาม keyframe" TextWrapping="Wrap" Margin="0,8,0,0"/></Expander>
-            <ui:TextBlock TextWrapping="Wrap" Text="เลือกช่วงและตัดวิดีโอแบบไม่เข้ารหัสใหม่ ระยะเวลาขึ้นอยู่กับขนาดไฟล์"
-                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,4,0,0" />
-        </StackPanel>
-
-        <!-- File Selection Card -->
-        <Border Grid.Row="1" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                CornerRadius="8" Padding="16" Margin="0,0,0,16" BorderThickness="1"
-                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <ui:TextBlock TextWrapping="Wrap" Text="{Binding FileName, TargetNullValue='ยังไม่ได้เลือกไฟล์วิดีโอ', FallbackValue='ยังไม่ได้เลือกไฟล์วิดีโอ'}"
-                                  FontTypography="Subtitle" TextTrimming="CharacterEllipsis" />
-                    <ui:TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,4,0,0" />
-                </StackPanel>
-
-                <ui:Button MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}" Grid.Column="1" Content="เลือกไฟล์วิดีโอ..." Icon="{ui:SymbolIcon Symbol=FolderOpen24}"
-                           Appearance="Primary" Command="{Binding SelectFileCommand}" VerticalAlignment="Center" />
-            </Grid>
-        </Border>
-
-        <!-- Main Trimmer Area -->
-        <views:ResponsiveColumnsPanel Grid.Row="2">
-
-            <!-- Left Column: Video Preview Player & Player Controls -->
-            <Border Grid.Column="0" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="8" Padding="16" BorderThickness="1"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
+            <!-- Header -->
+            <StackPanel Grid.Row="0" Margin="0,0,0,14">
                 <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="220" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="ตัดวิดีโอ" Style="{StaticResource PageTitle}" />
+                        <TextBlock Text="{Binding InputContext}" Style="{StaticResource SecondaryText}" />
+                    </StackPanel>
+                    <Border Grid.Column="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Top"
+                            Background="{StaticResource StudioSurfaceElevatedBrush}"
+                            BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1">
+                        <TextBlock Text="Lossless • ไม่เข้ารหัสใหม่" FontSize="11.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </Border>
+                </Grid>
+                <Expander Header="วิธีใช้และคีย์ลัด" Margin="0,10,0,0">
+                    <TextBlock Text="เลือกหรือลากไฟล์มาวาง ใช้แถบเลื่อนใต้จอเพื่อดูภาพและกดตั้งจุดเริ่ม/สิ้นสุด หรือลากบนแถบช่วงเวลาด้านขวา (คีย์ลัด: Space เล่น/หยุด, [ ตั้งจุดเริ่ม, ] ตั้งจุดสิ้นสุด, Ctrl+O เปิดไฟล์)"
+                               TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                </Expander>
+            </StackPanel>
 
-                    <ui:TextBlock TextWrapping="Wrap" Grid.Row="0" Text="ตัวอย่างวิดีโอ" FontWeight="SemiBold" Margin="0,0,0,10" />
+            <!-- Compact File Selection Bar (Single StatusText location) -->
+            <Border Grid.Row="1" Style="{StaticResource Surface}" Padding="16,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
 
-                    <!-- Player Screen -->
-                    <Border Grid.Row="1" Background="#0A0A0A" CornerRadius="6" ClipToBounds="True">
-                        <Grid>
-                            <MediaElement x:Name="PreviewPlayer"
-                                          Source="{Binding SourceFilePath}"
-                                          LoadedBehavior="Manual"
-                                          ScrubbingEnabled="True"
-                                          MediaOpened="PreviewPlayer_MediaOpened"
-                                          MediaEnded="PreviewPlayer_MediaEnded"
-                                          Stretch="Uniform" />
-
-                            <!-- Placeholder if no file loaded -->
-                            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
-                                        Visibility="{Binding HasLoadedFile, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                                <ui:SymbolIcon Symbol="Video24" FontSize="36" Foreground="{DynamicResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" />
-                                <ui:TextBlock TextWrapping="Wrap" Text="เลือกไฟล์เพื่อรับชมตัวอย่าง" Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,8,0,0" HorizontalAlignment="Center" />
-                            </StackPanel>
-                        </Grid>
+                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10" Background="#1E10B981"
+                            BorderBrush="#3310B981" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Video24" FontSize="20" Foreground="{StaticResource StudioEmeraldBrush}" />
                     </Border>
 
-                    <!-- Player Controls Bar -->
-                    <StackPanel Grid.Row="2" Margin="0,12,0,0">
-                        <Grid Margin="0,0,0,8">
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                        <ui:TextBlock TextWrapping="Wrap"
+                                      Text="{Binding FileName, TargetNullValue='ยังไม่ได้เลือกไฟล์วิดีโอ', FallbackValue='ยังไม่ได้เลือกไฟล์วิดีโอ'}"
+                                      FontSize="15.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                        <ui:TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" FontSize="12.5"
+                                      Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0"
+                                      AutomationProperties.LiveSetting="Polite" />
+                    </StackPanel>
+
+                    <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                               Grid.Column="2" Content="เลือกไฟล์วิดีโอ..." Icon="{ui:SymbolIcon Symbol=FolderOpen24}"
+                               Appearance="Primary" Command="{Binding SelectFileCommand}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+
+            <!-- Main 55/45 Two-Column Studio Workspace -->
+            <views:ResponsiveColumnsPanel Grid.Row="2">
+                <!-- Left Column (55%): Video Monitor + Independent Playback Scrubber + Transport -->
+                <Border Style="{StaticResource Surface}" Margin="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" MinHeight="280" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Monitor Header with Single Timecode Badge -->
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
-
-                            <!-- Play/Pause Toggle -->
-                            <ui:Button MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}" Grid.Column="0" Command="{Binding TogglePlayCommand}"
-                                       IsEnabled="{Binding CanEdit}" Padding="12,6" Margin="0,0,8,0">
+                            <ui:TextBlock TextWrapping="Wrap" Text="ตัวอย่างวิดีโอ" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            <Border Grid.Column="1" CornerRadius="6" Padding="10,4" Background="{StaticResource StudioSurfaceElevatedBrush}"
+                                    BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1">
                                 <StackPanel Orientation="Horizontal">
-                                    <ui:SymbolIcon Symbol="Play24" Margin="0,0,4,0"
-                                                   Visibility="{Binding IsPlaying, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                                    <ui:SymbolIcon Symbol="Pause24" Margin="0,0,4,0"
-                                                   Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                    <ui:TextBlock TextWrapping="Wrap" Text="เล่น" Visibility="{Binding IsPlaying, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                                    <ui:TextBlock TextWrapping="Wrap" Text="หยุดชั่วคราว" Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    <TextBlock Text="{Binding CurrentPositionFormatted}" Style="{StaticResource MonoTimecodeText}"
+                                               FontSize="12.5" Foreground="{StaticResource StudioCyanBrush}" />
+                                    <TextBlock Text=" / " FontSize="12.5" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Text="{Binding TotalDurationFormatted}" Style="{StaticResource MonoTimecodeText}"
+                                               FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 </StackPanel>
-                            </ui:Button>
-
-                            <!-- Position Time Display -->
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-                                <ui:TextBlock TextWrapping="Wrap" Text="เวลาปัจจุบัน: " Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                <ui:TextBlock TextWrapping="Wrap" Text="{Binding CurrentPositionFormatted}" FontWeight="Bold" Foreground="{DynamicResource SystemAccentColorLight2Brush}" />
-                            </StackPanel>
+                            </Border>
                         </Grid>
 
-                        <!-- Quick Marker Buttons -->
-                        <Grid>
+                        <!-- Player Screen (Flexible Height) -->
+                        <Border Grid.Row="1" Background="#05070A" CornerRadius="10" MinHeight="280"
+                                BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1" ClipToBounds="True">
+                            <Grid>
+                                <MediaElement x:Name="PreviewPlayer"
+                                              LoadedBehavior="Manual"
+                                              ScrubbingEnabled="True"
+                                              MediaOpened="PreviewPlayer_MediaOpened"
+                                              MediaEnded="PreviewPlayer_MediaEnded"
+                                              Stretch="Uniform" />
+
+                                <!-- FFmpeg Frame Preview -->
+                                <Image x:Name="PreviewFrameImage"
+                                       Stretch="Uniform"
+                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                       Visibility="Collapsed" />
+
+                                <!-- Placeholder if no file loaded -->
+                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                                            Visibility="{Binding HasLoadedFile, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+                                    <Border Width="54" Height="54" CornerRadius="14" Background="{StaticResource StudioSurfaceElevatedBrush}"
+                                            HorizontalAlignment="Center">
+                                        <ui:SymbolIcon Symbol="Video24" FontSize="26" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
+                                    </Border>
+                                    <ui:TextBlock TextWrapping="Wrap" Text="เลือกหรือลากไฟล์มาวางเพื่อรับชมตัวอย่าง"
+                                                  Foreground="{DynamicResource TextFillColorTertiaryBrush}" Margin="0,10,0,0" HorizontalAlignment="Center" />
+                                </StackPanel>
+
+                                <!-- Loading Indicator -->
+                                <Border Background="#DD05070A"
+                                        Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <ui:ProgressRing IsIndeterminate="True" Width="36" Height="36" HorizontalAlignment="Center" />
+                                        <ui:TextBlock TextWrapping="Wrap" Text="กำลังอ่านข้อมูลวิดีโอ..."
+                                                      Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,10,0,0" HorizontalAlignment="Center" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- Independent Playback Scrubber (does not alter Start/End trim markers) -->
+                        <Slider x:Name="ScrubberSlider" Grid.Row="2" Margin="0,10,0,6"
+                                AutomationProperties.Name="แถบเลื่อนตำแหน่งวิดีโอ"
+                                Minimum="0" Maximum="{Binding TotalSeconds}"
+                                Value="{Binding CurrentPositionSeconds, Mode=OneWay}"
+                                IsEnabled="{Binding CanEdit}"
+                                PreviewMouseLeftButtonDown="ScrubberSlider_PreviewMouseLeftButtonDown"
+                                PreviewMouseLeftButtonUp="ScrubberSlider_PreviewMouseLeftButtonUp"
+                                ValueChanged="ScrubberSlider_ValueChanged" />
+
+                        <!-- Transport & Quick Marker Controls -->
+                        <StackPanel Grid.Row="3">
+                            <WrapPanel Margin="0,2,0,10">
+                                <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                           Command="{Binding TogglePlayCommand}"
+                                           IsEnabled="{Binding CanEdit}" Appearance="Secondary" Padding="14,6" Margin="0,0,8,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="Play24" Margin="0,0,6,0"
+                                                       Visibility="{Binding IsPlaying, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                                        <ui:SymbolIcon Symbol="Pause24" Margin="0,0,6,0"
+                                                       Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                        <ui:TextBlock TextWrapping="Wrap" Text="เล่น"
+                                                      Visibility="{Binding IsPlaying, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                                        <ui:TextBlock TextWrapping="Wrap" Text="หยุดชั่วคราว"
+                                                      Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    </StackPanel>
+                                </ui:Button>
+
+                                <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                           Content="-1 วิ" ToolTip="ถอยหลัง 1 วินาที"
+                                           Command="{Binding NudgeBackwardCommand}" IsEnabled="{Binding CanEdit}"
+                                           Padding="12,6" Margin="0,0,6,0" />
+
+                                <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                           Content="+1 วิ" ToolTip="เดินหน้า 1 วินาที"
+                                           Command="{Binding NudgeForwardCommand}" IsEnabled="{Binding CanEdit}"
+                                           Padding="12,6" />
+                            </WrapPanel>
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <ui:Button MinHeight="36" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                           Grid.Column="0" Content="ตั้งจุดเริ่ม ["
+                                           Command="{Binding SetStartToCurrentCommand}"
+                                           IsEnabled="{Binding CanEdit}"
+                                           HorizontalAlignment="Stretch" Margin="0,0,5,0" />
+
+                                <ui:Button MinHeight="36" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                           Grid.Column="1" Content="ตั้งจุดสิ้นสุด ]"
+                                           Command="{Binding SetEndToCurrentCommand}"
+                                           IsEnabled="{Binding CanEdit}"
+                                           HorizontalAlignment="Stretch" Margin="5,0,0,0" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- Right Column (45%): Unified Range Timeline + Precision Inputs + Export -->
+                <Border Style="{StaticResource Surface}" Padding="20" Margin="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Unified Visual Range Timeline -->
+                        <StackPanel Grid.Row="0" Margin="0,0,0,16">
+                            <Grid Margin="0,0,0,6">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBlock Text="ช่วงที่เลือกตัด" FontSize="14.5" FontWeight="SemiBold" />
+                                <ui:TextBlock Grid.Column="1" Text="ลากเส้นสีเขียว/ส้มเพื่อปรับช่วง" FontSize="11.5"
+                                              Foreground="{DynamicResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" />
+                            </Grid>
+                            <Border CornerRadius="8" Background="#0B0F17" BorderBrush="{StaticResource StudioBorderSubtleBrush}"
+                                    BorderThickness="1" ClipToBounds="True">
+                                <Grid x:Name="RangeTimelineHost" Height="56" Background="Transparent"
+                                      MouseLeftButtonDown="RangeTimelineHost_MouseLeftButtonDown"
+                                      MouseMove="RangeTimelineHost_MouseMove"
+                                      MouseLeftButtonUp="RangeTimelineHost_MouseLeftButtonUp"
+                                      SizeChanged="RangeTimelineHost_SizeChanged">
+                                    <Canvas x:Name="RangeTimelineCanvas" Height="56" IsHitTestVisible="False" />
+                                </Grid>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- Time Summary Cards (3 Columns) -->
+                        <Grid Grid.Row="1" Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
 
-                            <ui:Button MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}" Grid.Column="0" Content="ตั้งเป็นจุดเริ่มต้น"
-                                       Command="{Binding SetStartToCurrentCommand}"
-                                       IsEnabled="{Binding CanEdit}"
-                                       HorizontalAlignment="Stretch" Margin="0,0,4,0" />
+                            <Border Grid.Column="0" Style="{StaticResource SubtleSurface}" Padding="10,10" Margin="0,0,4,0">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <ui:TextBlock TextWrapping="Wrap" Text="เวลาเริ่ม" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11.5" HorizontalAlignment="Center" />
+                                    <TextBlock Text="{Binding StartTimeFormatted}" Style="{StaticResource MonoTimecodeText}"
+                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{StaticResource StudioEmeraldBrush}" />
+                                </StackPanel>
+                            </Border>
 
-                            <ui:Button MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}" Grid.Column="1" Content="ตั้งเป็นจุดสิ้นสุด"
-                                       Command="{Binding SetEndToCurrentCommand}"
-                                       IsEnabled="{Binding CanEdit}"
-                                       HorizontalAlignment="Stretch" Margin="4,0,0,0" />
+                            <Border Grid.Column="1" Style="{StaticResource SubtleSurface}" Padding="10,10" Margin="2,0">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <ui:TextBlock TextWrapping="Wrap" Text="เวลาสิ้นสุด" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11.5" HorizontalAlignment="Center" />
+                                    <TextBlock Text="{Binding EndTimeFormatted}" Style="{StaticResource MonoTimecodeText}"
+                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{StaticResource StudioAmberBrush}" />
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="2" Style="{StaticResource SubtleSurface}" Padding="10,10" Margin="4,0,0,0"
+                                    BorderBrush="#333B82F6" Background="#143B82F6">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <ui:TextBlock TextWrapping="Wrap" Text="ความยาวหลังตัด" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11.5" HorizontalAlignment="Center" />
+                                    <TextBlock Text="{Binding TrimDurationFormatted}" Style="{StaticResource MonoTimecodeText}"
+                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{StaticResource StudioAccentBrush}" />
+                                </StackPanel>
+                            </Border>
                         </Grid>
-                    </StackPanel>
-                </Grid>
-            </Border>
 
-            <!-- Right Column: Trim Sliders & Action Buttons -->
-            <Border Grid.Column="2" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                    CornerRadius="8" Padding="20" BorderThickness="1"
-                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+                        <!-- Precision Numeric Time Inputs -->
+                        <Grid Grid.Row="2" Margin="0,0,0,16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
 
-                    <!-- Time Summary Badges -->
-                    <Grid Grid.Row="0" Margin="0,0,0,16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource SubtleSurface}" Padding="12,10">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse Width="7" Height="7" Fill="{StaticResource StudioEmeraldBrush}" Margin="0,0,6,0" />
+                                            <ui:TextBlock Text="เริ่ม (วินาที)" FontSize="12" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <ui:Button Grid.Column="1" MinHeight="26" CornerRadius="6" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                                   Content="ไปจุดนี้" Command="{Binding SeekToStartCommand}" Padding="6,2" FontSize="11" />
+                                    </Grid>
+                                    <TextBox AutomationProperties.Name="เวลาเริ่มวิดีโอเป็นวินาที"
+                                             Text="{Binding StartSeconds, UpdateSourceTrigger=PropertyChanged, StringFormat=F2}"
+                                             IsEnabled="{Binding CanEdit}" />
+                                </StackPanel>
+                            </Border>
 
-                        <Border Grid.Column="0" Background="{DynamicResource ControlFillColorDefaultBrush}" CornerRadius="6" Padding="12" Margin="0,0,4,0">
-                            <StackPanel HorizontalAlignment="Center">
-                                <ui:TextBlock TextWrapping="Wrap" Text="เวลาเริ่ม" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" />
-                                <ui:TextBlock TextWrapping="Wrap" Text="{Binding StartTimeFormatted}" FontWeight="Bold" FontSize="15" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </Border>
+                            <Border Grid.Column="2" Style="{StaticResource SubtleSurface}" Padding="12,10">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Ellipse Width="7" Height="7" Fill="{StaticResource StudioAmberBrush}" Margin="0,0,6,0" />
+                                            <ui:TextBlock Text="สิ้นสุด (วินาที)" FontSize="12" FontWeight="SemiBold" />
+                                        </StackPanel>
+                                        <ui:Button Grid.Column="1" MinHeight="26" CornerRadius="6" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                                   Content="ไปจุดนี้" Command="{Binding SeekToEndCommand}" Padding="6,2" FontSize="11" />
+                                    </Grid>
+                                    <TextBox AutomationProperties.Name="เวลาสิ้นสุดวิดีโอเป็นวินาที"
+                                             Text="{Binding EndSeconds, UpdateSourceTrigger=PropertyChanged, StringFormat=F2}"
+                                             IsEnabled="{Binding CanEdit}" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
 
-                        <Border Grid.Column="1" Background="{DynamicResource ControlFillColorDefaultBrush}" CornerRadius="6" Padding="12" Margin="2,0,2,0">
-                            <StackPanel HorizontalAlignment="Center">
-                                <ui:TextBlock TextWrapping="Wrap" Text="เวลาสิ้นสุด" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" />
-                                <ui:TextBlock TextWrapping="Wrap" Text="{Binding EndTimeFormatted}" FontWeight="Bold" FontSize="15" Margin="0,2,0,0" />
-                            </StackPanel>
-                        </Border>
+                        <!-- Spacer -->
+                        <Border Grid.Row="3" />
 
-                        <Border Grid.Column="2" Background="{DynamicResource ControlFillColorDefaultBrush}" CornerRadius="6" Padding="12" Margin="4,0,0,0">
-                            <StackPanel HorizontalAlignment="Center">
-                                <ui:TextBlock TextWrapping="Wrap" Text="ความยาวหลังตัด" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="12" />
-                                <ui:TextBlock TextWrapping="Wrap" Text="{Binding TrimDurationFormatted}" FontWeight="Bold" FontSize="15" Margin="0,2,0,0" Foreground="{DynamicResource SystemAccentColorLight2Brush}" />
-                            </StackPanel>
-                        </Border>
+                        <!-- Output & Export Action -->
+                        <StackPanel Grid.Row="4">
+                            <views:OutputLocationView DataContext="{Binding DataContext.OutputLocation, RelativeSource={RelativeSource AncestorType=Window}}" />
+                            <ui:Button MinHeight="40" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                       Content="เริ่มตัดวิดีโอ" Icon="{ui:SymbolIcon Symbol=Cut24}"
+                                       Appearance="Primary" Command="{Binding StartTrimCommand}"
+                                       IsEnabled="{Binding CanEdit}" HorizontalAlignment="Stretch" Padding="18,8" />
+                            <ProgressBar IsIndeterminate="True" Height="4" Margin="0,10,0,0"
+                                         Visibility="{Binding IsTrimming, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                            <Border Style="{StaticResource SubtleSurface}" Margin="0,14,0,0"
+                                    Visibility="{Binding HasLastTrimmedPath, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding LastTrimmedPath}" Style="{StaticResource SecondaryText}" Margin="0,0,0,8" />
+                                    <views:ResultActionsView OpenFileCommand="{Binding PlayLastTrimmedCommand}"
+                                                             OpenFolderCommand="{Binding OpenLastTrimmedFolderCommand}"
+                                                             SendToConverterCommand="{Binding SendToConverterCommand}"
+                                                             SendToAudioCommand="{Binding SendToAudioTrimmerCommand}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
                     </Grid>
-
-                    <!-- Slider 1: Start Time -->
-                    <StackPanel Grid.Row="1" Margin="0,0,0,14">
-                        <WrapPanel Margin="0,0,0,4">
-                        <ui:TextBlock TextWrapping="Wrap" Text="จุดเริ่มต้น:" FontWeight="SemiBold"  />
-                            <StackPanel Orientation="Horizontal" Margin="12,0,0,0">
-                                <ui:Button MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="ข้ามไปจุดนี้" Icon="{ui:SymbolIcon Symbol=ChevronRight16}"
-                                           Command="{Binding SeekToStartCommand}" Padding="6,2" Margin="0,0,6,0" FontSize="12" />
-                                <ui:TextBlock TextWrapping="Wrap" Text="{Binding StartTimeFormatted}" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
-                        </WrapPanel>
-                        <Slider Minimum="0" Maximum="{Binding TotalSeconds}" Value="{Binding StartSeconds}"
-                                ValueChanged="StartSlider_ValueChanged"
-                                TickFrequency="1" IsSnapToTickEnabled="False" IsEnabled="{Binding CanEdit}" />
-                    </StackPanel>
-
-                    <!-- Slider 2: End Time -->
-                    <StackPanel Grid.Row="2" Margin="0,0,0,16">
-                        <WrapPanel Margin="0,0,0,4">
-                        <ui:TextBlock TextWrapping="Wrap" Text="จุดสิ้นสุด:" FontWeight="SemiBold"  />
-                            <StackPanel Orientation="Horizontal" Margin="12,0,0,0">
-                                <ui:Button MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="ข้ามไปจุดนี้" Icon="{ui:SymbolIcon Symbol=ChevronRight16}"
-                                           Command="{Binding SeekToEndCommand}" Padding="6,2" Margin="0,0,6,0" FontSize="12" />
-                                <ui:TextBlock TextWrapping="Wrap" Text="{Binding EndTimeFormatted}" VerticalAlignment="Center" FontWeight="SemiBold" />
-                            </StackPanel>
-                        </WrapPanel>
-                        <Slider Minimum="0" Maximum="{Binding TotalSeconds}" Value="{Binding EndSeconds}"
-                                ValueChanged="EndSlider_ValueChanged"
-                                TickFrequency="1" IsSnapToTickEnabled="False" IsEnabled="{Binding CanEdit}" />
-                    </StackPanel>
-
-                    <!-- Options -->
-                    <ui:TextBlock TextWrapping="Wrap" Grid.Row="3" Text="ตัดแบบรักษาคุณภาพเดิมโดยไม่เข้ารหัสวิดีโอใหม่"
-                                  Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontWeight="SemiBold" Margin="0,0,0,16" />
-
-                    <!-- Status Text -->
-                    <ui:TextBlock Grid.Row="4" Text="{Binding StatusText}" VerticalAlignment="Center"
-                                  Foreground="{DynamicResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Margin="0,0,0,12" />
-
-                    <!-- Action Buttons -->
-                    <StackPanel Grid.Row="5"><views:OutputLocationView DataContext="{Binding DataContext.OutputLocation, RelativeSource={RelativeSource AncestorType=Window}}"/>
-                     <ui:Button MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="เริ่มตัดวิดีโอ" Appearance="Primary" Command="{Binding StartTrimCommand}" IsEnabled="{Binding CanEdit}" HorizontalAlignment="Left"/>
-                     <StackPanel Margin="0,16,0,0" Visibility="{Binding HasLastTrimmedPath, Converter={StaticResource BooleanToVisibilityConverter}}"><TextBlock Text="{Binding LastTrimmedPath}" Style="{StaticResource SecondaryText}" Margin="0,0,0,8"/><views:ResultActionsView OpenFileCommand="{Binding PlayLastTrimmedCommand}" OpenFolderCommand="{Binding OpenLastTrimmedFolderCommand}" SendToConverterCommand="{Binding SendToConverterCommand}" SendToAudioCommand="{Binding SendToAudioTrimmerCommand}"/></StackPanel>
-                    </StackPanel>
-                </Grid>
-            </Border>
-        </views:ResponsiveColumnsPanel>
-    </Grid></ScrollViewer>
+                </Border>
+            </views:ResponsiveColumnsPanel>
+        </Grid>
+    </ScrollViewer>
 </UserControl>

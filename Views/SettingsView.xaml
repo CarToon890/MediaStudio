@@ -16,64 +16,83 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <StackPanel Grid.Row="0" Margin="0,0,0,24">
-            <ui:TextBlock TextWrapping="Wrap" Text="การตั้งค่า" FontTypography="Title" />
+        <StackPanel Grid.Row="0" Margin="0,0,0,20">
+            <ui:TextBlock TextWrapping="Wrap" Text="การตั้งค่า" Style="{StaticResource PageTitle}" />
             <ui:TextBlock TextWrapping="Wrap" Text="ตั้งค่าโฟลเดอร์บันทึกไฟล์ การประมวลผล ส่วนประกอบ และการอัปเดตโปรแกรม"
-                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,4,0,0" />
+                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
         </StackPanel>
 
         <!-- Settings Cards List -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel>
-                <Border Style="{StaticResource Surface}"><StackPanel><TextBlock Text="โฟลเดอร์กลางสำหรับงานใหม่" Style="{StaticResource SectionTitle}"/><views:OutputLocationView DataContext="{Binding OutputLocation}"/></StackPanel></Border>
+                <!-- 1. Output Folder -->
+                <Border Style="{StaticResource Surface}">
+                    <StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                            <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource StudioAccentSoftBrush}" Margin="0,0,10,0">
+                                <ui:SymbolIcon Symbol="FolderOpen20" FontSize="16" Foreground="{StaticResource StudioAccentBrush}" />
+                            </Border>
+                            <TextBlock Text="โฟลเดอร์กลางสำหรับงานใหม่" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <views:OutputLocationView DataContext="{Binding OutputLocation}" />
+                    </StackPanel>
+                </Border>
+
                 <!-- 2. Hardware Acceleration Card -->
-                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="8" Padding="20" BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Margin="0,0,0,16">
+                <Border Style="{StaticResource Surface}">
                     <Grid>
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <ui:TextBlock TextWrapping="Wrap" Text="ใช้การ์ดจอช่วยประมวลผล (NVIDIA NVENC)" FontWeight="SemiBold" />
+                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="#1E10B981" Margin="0,0,14,0" VerticalAlignment="Top">
+                            <ui:SymbolIcon Symbol="DeveloperBoard24" FontSize="18" Foreground="{StaticResource StudioEmeraldBrush}" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <ui:TextBlock TextWrapping="Wrap" Text="ใช้การ์ดจอช่วยประมวลผล (NVIDIA NVENC)" FontSize="15" FontWeight="SemiBold" />
                             <ui:TextBlock TextWrapping="Wrap" Text="ใช้การ์ดจอ NVIDIA ที่รองรับเพื่อเร่งการแปลงวิดีโอ หากใช้งานไม่ได้ระบบจะเปลี่ยนไปใช้ CPU"
-                                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
-                            <TextBlock Text="{Binding GpuStatus}" Style="{StaticResource SecondaryText}" Margin="0,8,8,8" AutomationProperties.LiveSetting="Polite"/>
-                            <ui:Button Content="ตรวจสอบ GPU" Command="{Binding CheckGpuCommand}" HorizontalAlignment="Left" MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}"/>
+                                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,0" />
+                            <TextBlock Text="{Binding GpuStatus}" Style="{StaticResource SecondaryText}" Margin="0,8,0,10" AutomationProperties.LiveSetting="Polite" />
+                            <ui:Button Content="ตรวจสอบ GPU" Icon="{ui:SymbolIcon Symbol=Search20}" CornerRadius="8"
+                                       Command="{Binding CheckGpuCommand}" HorizontalAlignment="Left" MinHeight="36"
+                                       FocusVisualStyle="{StaticResource KeyboardFocus}" />
                         </StackPanel>
 
-                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding EnableHardwareAcceleration}" OnContent="เปิด" OffContent="ปิด" VerticalAlignment="Center" />
+                        <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding EnableHardwareAcceleration}" OnContent="เปิด" OffContent="ปิด" VerticalAlignment="Center" />
                     </Grid>
                 </Border>
 
                 <!-- 3. Engine Status Card -->
-                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="8" Padding="20" BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Margin="0,0,0,16">
+                <Border Style="{StaticResource Surface}">
                     <Grid>
                         <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <ui:TextBlock TextWrapping="Wrap" Text="ส่วนประกอบสำหรับดาวน์โหลดและประมวลผลไฟล์" FontWeight="SemiBold" />
-                            <ui:TextBlock TextWrapping="Wrap" Text="{Binding EngineStatus}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
+                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="#1E8B5CF6" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Toolbox24" FontSize="18" Foreground="{StaticResource StudioVioletBrush}" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <ui:TextBlock TextWrapping="Wrap" Text="ส่วนประกอบสำหรับดาวน์โหลดและประมวลผลไฟล์" FontSize="15" FontWeight="SemiBold" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="{Binding EngineStatus}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,0" />
                             <ui:TextBlock TextWrapping="Wrap" Text="รายละเอียดทางเทคนิค: yt-dlp และ FFmpeg" Foreground="{DynamicResource TextFillColorTertiaryBrush}" FontSize="12" Margin="0,3,0,0" />
                         </StackPanel>
 
-                        <ui:Button MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}" Grid.Column="1" Content="{Binding EngineActionLabel}" Icon="{ui:SymbolIcon Symbol=ArrowSync24}"
+                        <ui:Button MinHeight="36" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                   Grid.Column="2" Content="{Binding EngineActionLabel}" Icon="{ui:SymbolIcon Symbol=ArrowSync24}"
                                    Command="{Binding UpdateEnginesCommand}" IsEnabled="{Binding IsUpdatingEngine, Converter={StaticResource InverseBooleanConverter}}"
                                    VerticalAlignment="Center" />
                     </Grid>
                 </Border>
 
                 <!-- 4. Application Update Card -->
-                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="8" Padding="20" BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" Margin="0,0,0,16">
+                <Border Style="{StaticResource Surface}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -81,22 +100,32 @@
                         </Grid.RowDefinitions>
                         <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
-                                <ui:TextBlock TextWrapping="Wrap" Text="การอัปเดต MediaStudio" FontWeight="SemiBold" />
-                                <ui:TextBlock TextWrapping="Wrap" Text="{Binding CurrentVersionDisplay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
+
+                            <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="#1E22D3EE" Margin="0,0,14,0" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="18" Foreground="{StaticResource StudioCyanBrush}" />
+                            </Border>
+
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
+                                <ui:TextBlock TextWrapping="Wrap" Text="การอัปเดต MediaStudio" FontSize="15" FontWeight="SemiBold" />
+                                <ui:TextBlock TextWrapping="Wrap" Text="{Binding CurrentVersionDisplay}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,0" />
                                 <ui:TextBlock Text="{Binding AppUpdateStatus}" TextWrapping="Wrap" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
                             </StackPanel>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <ui:Button MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="{Binding AppUpdateButtonLabel}" Icon="{ui:SymbolIcon Symbol=Search24}"
+
+                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                <ui:Button MinHeight="36" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                           Content="{Binding AppUpdateButtonLabel}" Icon="{ui:SymbolIcon Symbol=Search24}"
                                            Command="{Binding CheckAppUpdateCommand}"
                                            IsEnabled="{Binding IsAppUpdateBusy, Converter={StaticResource InverseBooleanConverter}}" />
-                                <ui:Button MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="ดูรายละเอียด" Icon="{ui:SymbolIcon Symbol=Open24}"
+                                <ui:Button MinHeight="36" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                           Content="ดูรายละเอียด" Icon="{ui:SymbolIcon Symbol=Open24}"
                                            Command="{Binding OpenLatestReleaseCommand}" Margin="8,0,0,0"
                                            Visibility="{Binding IsAppUpdateAvailable, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                <ui:Button MinHeight="36" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="อัปเดตตอนนี้" Icon="{ui:SymbolIcon Symbol=ArrowDownload24}"
+                                <ui:Button MinHeight="36" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                           Content="อัปเดตตอนนี้" Icon="{ui:SymbolIcon Symbol=ArrowDownload24}"
                                            Command="{Binding ApplyAppUpdateCommand}" Appearance="Primary" Margin="8,0,0,0"
                                            IsEnabled="{Binding IsAppUpdateBusy, Converter={StaticResource InverseBooleanConverter}}"
                                            Visibility="{Binding CanAutoUpdate, Converter={StaticResource BooleanToVisibilityConverter}}" />
@@ -108,13 +137,16 @@
                 </Border>
 
                 <!-- 5. About App Card -->
-                <Border Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
-                        CornerRadius="8" Padding="20" BorderThickness="1"
-                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
-                    <StackPanel>
-                    <ui:TextBlock TextWrapping="Wrap" Text="{Binding AppVersion}" FontWeight="SemiBold" />
-                        <ui:TextBlock TextWrapping="Wrap" Text="พัฒนาด้วย .NET 9.0, C#, WPF-UI Fluent Design, yt-dlp และ FFmpeg"
-                                      Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
+                <Border Style="{StaticResource Surface}" Margin="0">
+                    <StackPanel Orientation="Horizontal">
+                        <Border Width="36" Height="36" CornerRadius="8" Background="{StaticResource StudioSurfaceElevatedBrush}" Margin="0,0,14,0">
+                            <ui:SymbolIcon Symbol="Info24" FontSize="18" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center">
+                            <ui:TextBlock TextWrapping="Wrap" Text="{Binding AppVersion}" FontSize="15" FontWeight="SemiBold" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="พัฒนาด้วย .NET 10.0, C#, WPF-UI Fluent Design, yt-dlp และ FFmpeg"
+                                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,2,0,0" />
+                        </StackPanel>
                     </StackPanel>
                 </Border>
             </StackPanel>

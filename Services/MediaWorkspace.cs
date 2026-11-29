@@ -65,9 +65,24 @@ public sealed class MediaWorkspace : ObservableObject
         if (asset != null && Assets.Remove(asset)) Save();
     }
 
+    public int PruneMissingFiles()
+    {
+        var missing = Assets.Where(x => !File.Exists(x.FilePath)).ToList();
+        if (missing.Count == 0) return 0;
+        foreach (var item in missing) Assets.Remove(item);
+        Save();
+        return missing.Count;
+    }
+
     public void RequestTransfer(MediaAsset? asset, ToolDestination destination)
     {
-        if (asset is { } validAsset && File.Exists(validAsset.FilePath)) TransferRequested?.Invoke(validAsset, destination);
+        if (asset is not { } validAsset) return;
+        if (!File.Exists(validAsset.FilePath))
+        {
+            Remove(validAsset);
+            return;
+        }
+        TransferRequested?.Invoke(validAsset, destination);
     }
 
     public static MediaKind DetectKind(string path)

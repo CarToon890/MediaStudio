@@ -117,7 +117,7 @@ internal static class PatchSafetyRegression
         var video = new TrimmerViewModel(ffmpeg, settings, dependency, workspace);
         var audio = new AudioTrimmerViewModel(ffmpeg, settings, dependency, workspace);
         var service = new PendingUpdate();
-        var vm = new SettingsViewModel(settings, dependency, new Consent(), service, downloader, converter, video, audio);
+        var vm = new SettingsViewModel(settings, dependency, new Consent(), service);
         var main = new MainViewModel(new HomeViewModel(workspace), downloader, converter, video, audio,
             new WorkspaceViewModel(workspace), vm, dependency, settings, workspace, new Consent(), new OutputLocationViewModel(settings));
         await vm.CheckAppUpdateCommand.ExecuteAsync(null);

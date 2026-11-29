@@ -8,6 +8,7 @@ public sealed class OperationCoordinator
     private int _workers;
     private bool _maintenance;
     public bool IsMaintenance { get { lock (_sync) return _maintenance; } }
+    public bool HasActiveWork { get { lock (_sync) return _maintenance || _workers > 0; } }
     public bool TryBeginWork(out IDisposable lease) => TryBegin(false, out lease);
     public bool TryBeginMaintenance(out IDisposable lease) => TryBegin(true, out lease);
     private bool TryBegin(bool exclusive, out IDisposable lease)

@@ -38,12 +38,14 @@ public class FFmpegService : IDisposable
 
         try
         {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
             var output = new System.Text.StringBuilder();
             var cmd = Cli.Wrap(_dependencyService.FFmpegPath)
                 .WithArguments(new[] { "-i", inputFilePath })
                 .WithValidation(CommandResultValidation.None);
 
-            await foreach (var cmdEvent in cmd.ListenAsync(ct))
+            await foreach (var cmdEvent in cmd.ListenAsync(linked.Token))
             {
                 if (cmdEvent is StandardErrorCommandEvent stdErr)
                 {
@@ -428,6 +430,117 @@ public class FFmpegService : IDisposable
         }
         catch (OperationCanceledException) { TryDeleteOutput(outputPath); return MediaOperationResult.Failed("ยกเลิกการตัดเสียง"); }
         catch (Exception ex) { TryDeleteOutput(outputPath); return MediaOperationResult.Failed(ex.Message); }
+    }
+
+    public virtual async Task<byte[]?> ExtractPreviewFrameAsync(string inputFilePath, TimeSpan position, CancellationToken ct = default)
+    {
+        if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath)) return null;
+
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
+            using var output = new MemoryStream();
+            var posStr = Math.Max(0, position.TotalSeconds).ToString("0.###", CultureInfo.InvariantCulture);
+
+            var result = await Cli.Wrap(_dependencyService.FFmpegPath)
+                .WithArguments(new[]
+                {
+                    "-hide_banner", "-loglevel", "error",
+                    "-ss", posStr,
+                    "-i", inputFilePath,
+                    "-frames:v", "1",
+                    "-vf", "scale=640:-2:flags=fast_bilinear",
+                    "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "5", "-"
+                })
+                .WithStandardOutputPipe(PipeTarget.ToStream(output))
+                .WithValidation(CommandResultValidation.None)
+                .ExecuteAsync(linked.Token);
+
+            return result.ExitCode == 0 && output.Length > 0 ? output.ToArray() : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    public virtual async Task StreamPreviewFramesAsync(string inputFilePath, TimeSpan startPosition, double fps, Func<byte[], int, Task> onFrame, CancellationToken ct = default)
+    {
+        if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath)) return;
+
+        var posStr = Math.Max(0, startPosition.TotalSeconds).ToString("0.###", CultureInfo.InvariantCulture);
+        var fpsStr = Math.Clamp(fps, 1, 30).ToString("0.#", CultureInfo.InvariantCulture);
+        var startInfo = new System.Diagnostics.ProcessStartInfo(_dependencyService.FFmpegPath)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        foreach (var arg in new[]
+        {
+            "-hide_banner", "-loglevel", "error",
+            "-re", "-ss", posStr,
+            "-i", inputFilePath,
+            "-an",
+            "-vf", $"fps={fpsStr},scale=640:-2:flags=fast_bilinear",
+            "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "6", "-"
+        }) startInfo.ArgumentList.Add(arg);
+
+        using var process = System.Diagnostics.Process.Start(startInfo);
+        if (process == null) return;
+
+        using var cancelRegistration = ct.Register(() =>
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
+        });
+
+        try
+        {
+            var stream = process.StandardOutput.BaseStream;
+            var readBuffer = new byte[16384];
+            using var frameBuffer = new MemoryStream(65536);
+            int frameIndex = 0;
+            bool inFrame = false;
+            int prevByte = -1;
+
+            int bytesRead;
+            while (!ct.IsCancellationRequested && (bytesRead = await stream.ReadAsync(readBuffer, ct)) > 0)
+            {
+                for (int i = 0; i < bytesRead; i++)
+                {
+                    byte b = readBuffer[i];
+                    if (!inFrame)
+                    {
+                        if (prevByte == 0xFF && b == 0xD8)
+                        {
+                            inFrame = true;
+                            frameBuffer.SetLength(0);
+                            frameBuffer.WriteByte(0xFF);
+                            frameBuffer.WriteByte(0xD8);
+                        }
+                    }
+                    else
+                    {
+                        frameBuffer.WriteByte(b);
+                        if (prevByte == 0xFF && b == 0xD9)
+                        {
+                            inFrame = false;
+                            frameIndex++;
+                            await onFrame(frameBuffer.ToArray(), frameIndex);
+                        }
+                    }
+                    prevByte = b;
+                }
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+        finally
+        {
+            try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { }
+        }
     }
 
     private static void TryDeleteOutput(string? path)

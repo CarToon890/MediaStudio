@@ -219,6 +219,9 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
         CurrentTab = NormalizeTab(tabName);
+        if (CurrentTab == "Trimmer") TrimmerVm.RefreshOutputAvailability();
+        else if (CurrentTab == "AudioTrimmer") AudioTrimmerVm.RefreshOutputAvailability();
+        else if (CurrentTab == "Workspace") Workspace.PruneMissingFiles();
         if (RequiresEngines(CurrentTab)) _settings.Settings.HasCompletedOnboarding = true;
         _settings.Settings.LastVisitedTab = CurrentTab;
         _settings.SaveSettings();
@@ -226,28 +229,35 @@ public sealed class MainViewModel : ObservableObject
 
     private async void OnTransferRequested(MediaAsset asset, ToolDestination destination)
     {
-        if (!EnginesReady)
+        try
         {
-            Navigate("Home");
-            return;
+            if (!EnginesReady)
+            {
+                Navigate("Home");
+                return;
+            }
+            switch (destination)
+            {
+                case ToolDestination.Converter:
+                    ConverterVm.InputContext = $"เปิดจากคลังงาน • {asset.SourceTool}";
+                    ConverterVm.AddFiles(new[] { asset.FilePath });
+                    Navigate("Converter");
+                    break;
+                case ToolDestination.VideoTrimmer when asset.Kind == MediaKind.Video:
+                    Navigate("Trimmer");
+                    TrimmerVm.InputContext = $"เปิดจากคลังงาน • {asset.SourceTool}";
+                    await TrimmerVm.LoadFileAsync(asset.FilePath);
+                    break;
+                case ToolDestination.AudioTrimmer when asset.Kind is MediaKind.Video or MediaKind.Audio:
+                    Navigate("AudioTrimmer");
+                    AudioTrimmerVm.InputContext = $"เปิดจากคลังงาน • {asset.SourceTool}";
+                    await AudioTrimmerVm.LoadFileAsync(asset.FilePath);
+                    break;
+            }
         }
-        switch (destination)
+        catch (Exception ex)
         {
-            case ToolDestination.Converter:
-                ConverterVm.InputContext = $"เปิดจากคลังงาน • {asset.SourceTool}";
-                ConverterVm.AddFiles(new[] { asset.FilePath });
-                Navigate("Converter");
-                break;
-            case ToolDestination.VideoTrimmer when asset.Kind == MediaKind.Video:
-                Navigate("Trimmer");
-                TrimmerVm.InputContext = $"เปิดจากคลังงาน • {asset.SourceTool}";
-                await TrimmerVm.LoadFileAsync(asset.FilePath);
-                break;
-            case ToolDestination.AudioTrimmer when asset.Kind is MediaKind.Video or MediaKind.Audio:
-                Navigate("AudioTrimmer");
-                AudioTrimmerVm.InputContext = $"เปิดจากคลังงาน • {asset.SourceTool}";
-                await AudioTrimmerVm.LoadFileAsync(asset.FilePath);
-                break;
+            AppStatus = $"เปิดไฟล์จากคลังงานไม่สำเร็จ: {ex.Message}";
         }
     }
 

@@ -40,7 +40,7 @@ internal static class UiRegression
                     var video = new TrimmerViewModel(ffmpeg, settings, dependency, workspace);
                     var audio = new AudioTrimmerViewModel(ffmpeg, settings, dependency, workspace);
                     var location = new OutputLocationViewModel(settings);
-                    var settingsVm = new SettingsViewModel(settings, dependency, new NoConsent(), new AppUpdateService(), downloader, converter, video, audio, location, gpu);
+                    var settingsVm = new SettingsViewModel(settings, dependency, new NoConsent(), new AppUpdateService(), location, gpu);
                     var vm = new MainViewModel(new HomeViewModel(workspace), downloader, converter, video, audio, new WorkspaceViewModel(workspace), settingsVm, dependency, settings, workspace, new NoConsent(), location);
                     window = new MediaStudio.MainWindow(vm) { ShowActivated = false, MaxWidth = 1040 };
                     window.Show();
@@ -50,7 +50,7 @@ internal static class UiRegression
                         await video.LoadFileAsync(source);
                         await audio.LoadFileAsync(source);
                         await PreviewEfficiencyRegression.RunAsync(window, vm);
-                        await VerifyGpuDiagnosticsAsync(window, vm, settingsVm, () => gpuProbes);
+                        await VerifyGpuDiagnosticsAsync(window, vm, settingsVm, dependency, () => gpuProbes);
                         completion.SetResult();
                         return;
                     }
@@ -175,7 +175,7 @@ internal static class UiRegression
                     // Preserve numeric time fields as a keyboard alternative to waveform dragging.
                     Check(Descendants(window).OfType<TextBox>().Any(x => System.Windows.Automation.AutomationProperties.GetName(x) == "เวลาเริ่มเสียงเป็นวินาที"), "Audio numeric keyboard alternative missing");
                     await PreviewEfficiencyRegression.RunAsync(window, vm);
-                    await VerifyGpuDiagnosticsAsync(window, vm, settingsVm, () => gpuProbes);
+                    await VerifyGpuDiagnosticsAsync(window, vm, settingsVm, dependency, () => gpuProbes);
                     File.WriteAllText(Path.Combine(capture, "README.txt"), "WPF render matrix: logical window sizes represent available work areas at the named display scales; RenderTargetBitmap uses matching DPI. These are simulated DPI layout captures, not a change to Windows display settings. Empty/content states, 50 queue items, actual media analysis and command bindings checked. Real multi-monitor movement and screen-reader behavior require separate device checks.");
                     Console.WriteLine("PASS: WPF UI empty/content layout at 14 sizes, 50-item queues, real trim analysis and result/popup command bindings");
                     completion.SetResult();
@@ -191,13 +191,16 @@ internal static class UiRegression
         thread.Start();
         return completion.Task;
     }
-    private static async Task VerifyGpuDiagnosticsAsync(Window window, MainViewModel vm, SettingsViewModel settingsVm, Func<int> probes)
+    private static async Task VerifyGpuDiagnosticsAsync(Window window, MainViewModel vm, SettingsViewModel settingsVm, DependencyService dependency, Func<int> probes)
     {
         Check(probes() == 0, "Startup and unrelated UI work must not probe GPU");
-        vm.ConverterVm.IsConverting = true;
-        await settingsVm.CheckGpuCommand.ExecuteAsync(null);
-        Check(probes() == 0, "Manual GPU check must wait for active encoding");
-        vm.ConverterVm.IsConverting = false;
+        using (dependency.Operations.TryBeginWork(out var activeWork) ? activeWork : null)
+        {
+            vm.ConverterVm.IsConverting = true;
+            await settingsVm.CheckGpuCommand.ExecuteAsync(null);
+            Check(probes() == 0, "Manual GPU check must wait for active encoding");
+            vm.ConverterVm.IsConverting = false;
+        }
         await settingsVm.CheckGpuCommand.ExecuteAsync(null);
         Check(probes() == 1 && settingsVm.GpuStatus.Contains("CPU") && settingsVm.EnableHardwareAcceleration,
             "Manual GPU result must distinguish capability from preserved preference");

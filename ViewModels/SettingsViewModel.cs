@@ -16,10 +16,6 @@ public class SettingsViewModel : ObservableObject
     private readonly DependencyService _dependencyService;
     private readonly IConfirmationService _confirmationService;
     private readonly IAppUpdateService _appUpdateService;
-    private readonly DownloaderViewModel _downloader;
-    private readonly ConverterViewModel _converter;
-    private readonly TrimmerViewModel _trimmer;
-    private readonly AudioTrimmerViewModel _audioTrimmer;
     private readonly GpuCapabilityService _gpuCapabilities;
     private string _gpuStatus = "สวิตช์เป็นความต้องการใช้งาน กดตรวจสอบเพื่อดูความพร้อมล่าสุด";
     public string GpuStatus { get => _gpuStatus; private set => SetProperty(ref _gpuStatus, value); }
@@ -91,17 +87,12 @@ public class SettingsViewModel : ObservableObject
 
     public SettingsViewModel(SettingsService settingsService, DependencyService dependencyService,
         IConfirmationService confirmationService, IAppUpdateService appUpdateService,
-        DownloaderViewModel downloader, ConverterViewModel converter, TrimmerViewModel trimmer,
-        AudioTrimmerViewModel audioTrimmer, OutputLocationViewModel? outputLocation = null, GpuCapabilityService? gpuCapabilities = null)
+        OutputLocationViewModel? outputLocation = null, GpuCapabilityService? gpuCapabilities = null)
     {
         _settingsService = settingsService;
         _dependencyService = dependencyService;
         _confirmationService = confirmationService;
         _appUpdateService = appUpdateService;
-        _downloader = downloader;
-        _converter = converter;
-        _trimmer = trimmer;
-        _audioTrimmer = audioTrimmer;
         _gpuCapabilities = gpuCapabilities ?? new GpuCapabilityService();
         CheckGpuCommand = new AsyncRelayCommand(CheckGpuAsync);
         OutputLocation = outputLocation ?? new OutputLocationViewModel(settingsService);
@@ -129,7 +120,7 @@ public class SettingsViewModel : ObservableObject
 
     private async Task CheckGpuAsync(CancellationToken ct)
     {
-        if (IsAppUpdateBusy || _converter.IsConverting || _trimmer.IsTrimming || _audioTrimmer.IsBusy || _dependencyService.IsBusy)
+        if (IsAppUpdateBusy || _dependencyService.Operations.HasActiveWork || _dependencyService.IsBusy)
         {
             GpuStatus = "กรุณารอให้งานประมวลผลเสร็จก่อนตรวจสอบ GPU";
             return;
@@ -256,9 +247,8 @@ public class SettingsViewModel : ObservableObject
         catch { AppUpdateStatus = "ไม่สามารถเปิดหน้า Release ได้"; }
     }
 
-    private bool HasBlockingWork() => _downloader.IsLoadingInfo || _downloader.ActiveDownloadsCount > 0 ||
-        _converter.IsConverting || _converter.ActiveConversionsCount > 0 || _trimmer.IsTrimming ||
-        _audioTrimmer.IsBusy || IsUpdatingEngine || _dependencyService.IsBusy || CheckGpuCommand.IsRunning;
+    private bool HasBlockingWork() => _dependencyService.Operations.HasActiveWork ||
+        IsUpdatingEngine || _dependencyService.IsBusy || CheckGpuCommand.IsRunning;
 
     internal static string MakeEngineMessageFriendly(string message)
     {

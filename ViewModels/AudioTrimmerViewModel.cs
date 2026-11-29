@@ -73,6 +73,8 @@ public sealed class AudioTrimmerViewModel : ObservableObject
     private string _lastOutputPath = string.Empty;
     public string LastOutputPath { get => _lastOutputPath; set { if (SetProperty(ref _lastOutputPath, value)) OnPropertyChanged(nameof(HasOutput)); } }
     public bool HasOutput => File.Exists(LastOutputPath);
+
+    public void RefreshOutputAvailability() => OnPropertyChanged(nameof(HasOutput));
     public ObservableCollection<double> WaveformPeaks { get; } = new();
     public ObservableCollection<string> OutputFormats { get; } = new() { "MP3", "WAV", "FLAC" };
 
@@ -171,6 +173,7 @@ public sealed class AudioTrimmerViewModel : ObservableObject
             SelectedOutputFormat = OutputFormats.Contains(ext) ? ext : "MP3";
             _hasAnalyzedFile = true;
             OnPropertyChanged(nameof(HasLoadedFile));
+            OnPropertyChanged(nameof(CanTrim)); // CanTrim depends on HasLoadedFile which changed via field, not property
             _workspace.Register(path, "ไฟล์นำเข้า", TotalSeconds);
             StatusText = $"พร้อมตัดเสียง ความยาว {TimeSpan.FromSeconds(TotalSeconds).ToString(@"hh\:mm\:ss")}";
             RequestSeek?.Invoke(TimeSpan.Zero);
@@ -241,18 +244,31 @@ public sealed class AudioTrimmerViewModel : ObservableObject
     private void OpenOutput()
     {
         var error = ResultFileService.Open(LastOutputPath, folder: false);
-        if (!string.IsNullOrEmpty(error)) StatusText = error;
+        if (!string.IsNullOrEmpty(error))
+        {
+            StatusText = error;
+            OnPropertyChanged(nameof(HasOutput));
+        }
     }
 
     private void OpenOutputFolder()
     {
         var error = ResultFileService.Open(LastOutputPath, folder: true);
-        if (!string.IsNullOrEmpty(error)) StatusText = error;
+        if (!string.IsNullOrEmpty(error))
+        {
+            StatusText = error;
+            OnPropertyChanged(nameof(HasOutput));
+        }
     }
 
     private void Send(ToolDestination destination)
     {
-        if (!File.Exists(LastOutputPath)) return;
+        if (!File.Exists(LastOutputPath))
+        {
+            OnPropertyChanged(nameof(HasOutput));
+            StatusText = "ไม่พบไฟล์ผลลัพธ์ ไฟล์อาจถูกย้ายหรือลบแล้ว";
+            return;
+        }
         var asset = _workspace.Register(LastOutputPath, "Audio Trimmer");
         _workspace.RequestTransfer(asset, destination);
     }

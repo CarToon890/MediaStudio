@@ -1,7 +1,10 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
- <Thickness x:Key="StudioSurfacePadding">16</Thickness>
- <Thickness x:Key="StudioSurfaceMargin">0,0,0,16</Thickness>
- <Thickness x:Key="StudioTitleMargin">0,0,0,8</Thickness>
- <Thickness x:Key="StudioSectionMargin">0,0,0,12</Thickness>
- <CornerRadius x:Key="StudioSurfaceRadius">8</CornerRadius>
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Thickness x:Key="StudioSurfacePadding">18</Thickness>
+    <Thickness x:Key="StudioSurfaceMargin">0,0,0,16</Thickness>
+    <Thickness x:Key="StudioTitleMargin">0,0,0,6</Thickness>
+    <Thickness x:Key="StudioSectionMargin">0,0,0,12</Thickness>
+    <CornerRadius x:Key="StudioSurfaceRadius">12</CornerRadius>
+    <CornerRadius x:Key="StudioSubtleRadius">8</CornerRadius>
+    <CornerRadius x:Key="StudioPillRadius">999</CornerRadius>
 </ResourceDictionary>

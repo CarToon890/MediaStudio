@@ -14,7 +14,7 @@ public sealed class ResponsiveColumnsPanel : Panel
         double height = 0;
         for (var i = 0; i < InternalChildren.Count; i++)
         {
-            var childWidth = columns ? (width - Gap) * (i == 0 ? .45 : .55) : width;
+            var childWidth = columns ? (width - Gap) * (i == 0 ? .55 : .45) : width;
             InternalChildren[i].Measure(new Size(Math.Max(0, childWidth), double.PositiveInfinity));
             height = columns ? Math.Max(height, InternalChildren[i].DesiredSize.Height) : height + InternalChildren[i].DesiredSize.Height + (i > 0 ? Gap : 0);
         }
@@ -26,8 +26,8 @@ public sealed class ResponsiveColumnsPanel : Panel
         double top = 0;
         for (var i = 0; i < InternalChildren.Count; i++)
         {
-            var width = columns ? (final.Width - Gap) * (i == 0 ? .45 : .55) : final.Width;
-            var left = columns && i > 0 ? (final.Width - Gap) * .45 + Gap : 0;
+            var width = columns ? (final.Width - Gap) * (i == 0 ? .55 : .45) : final.Width;
+            var left = columns && i > 0 ? (final.Width - Gap) * .55 + Gap : 0;
             var height = columns ? final.Height : InternalChildren[i].DesiredSize.Height;
             InternalChildren[i].Arrange(new Rect(left, top, Math.Max(0, width), height));
             if (!columns) top += height + Gap;

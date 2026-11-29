@@ -40,6 +40,14 @@ public class TrimmerViewModel : ObservableObject
     private bool _isLoading;
     public bool IsLoading { get => _isLoading; private set { if (SetProperty(ref _isLoading, value)) RefreshReadiness(); } }
     private CancellationTokenSource? _loadCts;
+    private CancellationTokenSource? _frameCts;
+
+    private byte[]? _previewFrameBytes;
+    public byte[]? PreviewFrameBytes
+    {
+        get => _previewFrameBytes;
+        private set => SetProperty(ref _previewFrameBytes, value);
+    }
 
     private void RefreshReadiness()
     {
@@ -49,12 +57,15 @@ public class TrimmerViewModel : ObservableObject
         OnPropertyChanged(nameof(EndTimeFormatted));
         OnPropertyChanged(nameof(TrimDurationFormatted));
         OnPropertyChanged(nameof(CurrentPositionFormatted));
+        OnPropertyChanged(nameof(TotalDurationFormatted));
         StartTrimCommand?.NotifyCanExecuteChanged();
         TogglePlayCommand?.NotifyCanExecuteChanged();
         SetStartToCurrentCommand?.NotifyCanExecuteChanged();
         SetEndToCurrentCommand?.NotifyCanExecuteChanged();
         SeekToStartCommand?.NotifyCanExecuteChanged();
         SeekToEndCommand?.NotifyCanExecuteChanged();
+        NudgeBackwardCommand?.NotifyCanExecuteChanged();
+        NudgeForwardCommand?.NotifyCanExecuteChanged();
         SelectFileCommand?.NotifyCanExecuteChanged();
     }
 
@@ -84,6 +95,7 @@ public class TrimmerViewModel : ObservableObject
     }
 
     public string CurrentPositionFormatted => !HasLoadedFile ? "--:--:--" : TimeSpan.FromSeconds(CurrentPositionSeconds).ToString(@"hh\:mm\:ss\.f");
+    public string TotalDurationFormatted => !HasLoadedFile ? "--:--:--" : TotalDuration.ToString(@"hh\:mm\:ss\.f");
 
     private double _startSeconds;
     public double StartSeconds
@@ -91,13 +103,14 @@ public class TrimmerViewModel : ObservableObject
         get => _startSeconds;
         set
         {
-            if (SetProperty(ref _startSeconds, value))
+            var clamped = TotalSeconds > 0 ? Math.Clamp(value, 0, Math.Max(0, TotalSeconds - 0.1)) : 0;
+            if (SetProperty(ref _startSeconds, clamped))
             {
                 OnPropertyChanged(nameof(StartTimeFormatted));
                 OnPropertyChanged(nameof(TrimDurationFormatted));
-                if (value >= EndSeconds && TotalSeconds > 0)
+                if (clamped >= EndSeconds && TotalSeconds > 0)
                 {
-                    EndSeconds = Math.Min(TotalSeconds, value + 1);
+                    EndSeconds = Math.Min(TotalSeconds, clamped + 1);
                 }
             }
         }
@@ -109,7 +122,9 @@ public class TrimmerViewModel : ObservableObject
         get => _endSeconds;
         set
         {
-            if (SetProperty(ref _endSeconds, value))
+            var minEnd = TotalSeconds > 0 ? Math.Min(TotalSeconds, StartSeconds + 0.1) : 0;
+            var clamped = TotalSeconds > 0 ? Math.Clamp(value, minEnd, TotalSeconds) : 0;
+            if (SetProperty(ref _endSeconds, clamped))
             {
                 OnPropertyChanged(nameof(EndTimeFormatted));
                 OnPropertyChanged(nameof(TrimDurationFormatted));
@@ -136,7 +151,9 @@ public class TrimmerViewModel : ObservableObject
         }
     }
 
-    public bool HasLastTrimmedPath => !string.IsNullOrEmpty(LastTrimmedPath);
+    public bool HasLastTrimmedPath => File.Exists(LastTrimmedPath);
+
+    public void RefreshOutputAvailability() => OnPropertyChanged(nameof(HasLastTrimmedPath));
 
     public string StartTimeFormatted => !HasLoadedFile ? "--:--:--" : TimeSpan.FromSeconds(StartSeconds).ToString(@"hh\:mm\:ss\.f");
     public string EndTimeFormatted => !HasLoadedFile ? "--:--:--" : TimeSpan.FromSeconds(EndSeconds).ToString(@"hh\:mm\:ss\.f");
@@ -154,6 +171,8 @@ public class TrimmerViewModel : ObservableObject
     public IRelayCommand SetEndToCurrentCommand { get; }
     public IRelayCommand SeekToStartCommand { get; }
     public IRelayCommand SeekToEndCommand { get; }
+    public IRelayCommand NudgeBackwardCommand { get; }
+    public IRelayCommand NudgeForwardCommand { get; }
     public IRelayCommand SendToConverterCommand { get; }
     public IRelayCommand SendToAudioTrimmerCommand { get; }
 
@@ -173,6 +192,8 @@ public class TrimmerViewModel : ObservableObject
         SetEndToCurrentCommand = new RelayCommand(() => EndSeconds = Math.Max(StartSeconds + 0.1, CurrentPositionSeconds), () => CanEdit);
         SeekToStartCommand = new RelayCommand(() => RequestSeek?.Invoke(TimeSpan.FromSeconds(StartSeconds)), () => CanEdit);
         SeekToEndCommand = new RelayCommand(() => RequestSeek?.Invoke(TimeSpan.FromSeconds(EndSeconds)), () => CanEdit);
+        NudgeBackwardCommand = new RelayCommand(() => RequestSeek?.Invoke(TimeSpan.FromSeconds(Math.Max(0, CurrentPositionSeconds - 1))), () => CanEdit);
+        NudgeForwardCommand = new RelayCommand(() => RequestSeek?.Invoke(TimeSpan.FromSeconds(Math.Min(TotalSeconds, CurrentPositionSeconds + 1))), () => CanEdit);
         SendToConverterCommand = new RelayCommand(() => Send(ToolDestination.Converter));
         SendToAudioTrimmerCommand = new RelayCommand(() => Send(ToolDestination.AudioTrimmer));
     }
@@ -198,10 +219,12 @@ public class TrimmerViewModel : ObservableObject
 
         if (IsTrimming) return;
         _loadCts?.Cancel();
+        _frameCts?.Cancel();
         using var load = new CancellationTokenSource();
         _loadCts = load;
         _hasAnalyzedFile = false;
         IsPlaying = false;
+        PreviewFrameBytes = null;
         SourceFilePath = string.Empty;
         TotalDuration = TimeSpan.Zero;
         TotalSeconds = StartSeconds = EndSeconds = CurrentPositionSeconds = 0;
@@ -223,6 +246,9 @@ public class TrimmerViewModel : ObservableObject
             TotalDuration = duration;
             TotalSeconds = duration.TotalSeconds;
             EndSeconds = Math.Min(10, TotalSeconds);
+            PreviewFrameBytes = await _ffmpegService.ExtractPreviewFrameAsync(filePath, TimeSpan.Zero, load.Token);
+            load.Token.ThrowIfCancellationRequested();
+            if (!ReferenceEquals(_loadCts, load)) return;
             SourceFilePath = filePath;
             _hasAnalyzedFile = true;
             RefreshReadiness();
@@ -285,7 +311,12 @@ public class TrimmerViewModel : ObservableObject
 
     private void Send(ToolDestination destination)
     {
-        if (!File.Exists(LastTrimmedPath)) return;
+        if (!File.Exists(LastTrimmedPath))
+        {
+            OnPropertyChanged(nameof(HasLastTrimmedPath));
+            StatusText = "ไม่พบไฟล์ผลลัพธ์ ไฟล์อาจถูกย้ายหรือลบแล้ว";
+            return;
+        }
         var asset = _workspace.Register(LastTrimmedPath, "Video Trimmer");
         _workspace.RequestTransfer(asset, destination);
     }
@@ -293,12 +324,44 @@ public class TrimmerViewModel : ObservableObject
     private void PlayLastTrimmed()
     {
         var error = ResultFileService.Open(LastTrimmedPath, folder: false);
-        if (!string.IsNullOrEmpty(error)) StatusText = error;
+        if (!string.IsNullOrEmpty(error))
+        {
+            StatusText = error;
+            OnPropertyChanged(nameof(HasLastTrimmedPath));
+        }
+    }
+
+    public Task StreamPreviewAsync(TimeSpan startPosition, double fps, Func<byte[], int, Task> onFrame, CancellationToken ct)
+        => _ffmpegService.StreamPreviewFramesAsync(SourceFilePath, startPosition, fps, onFrame, ct);
+
+    public async void RequestPreviewFrame(TimeSpan position)
+    {
+        if (!HasLoadedFile || IsPlaying) return;
+        _frameCts?.Cancel();
+        using var frameCts = new CancellationTokenSource();
+        _frameCts = frameCts;
+        try
+        {
+            await Task.Delay(90, frameCts.Token);
+            var bytes = await _ffmpegService.ExtractPreviewFrameAsync(SourceFilePath, position, frameCts.Token);
+            if (!frameCts.IsCancellationRequested && ReferenceEquals(_frameCts, frameCts) && bytes != null)
+                PreviewFrameBytes = bytes;
+        }
+        catch (OperationCanceledException) { }
+        catch { }
+        finally
+        {
+            if (ReferenceEquals(_frameCts, frameCts)) _frameCts = null;
+        }
     }
 
     private void OpenLastTrimmedFolder()
     {
         var error = ResultFileService.Open(LastTrimmedPath, folder: true);
-        if (!string.IsNullOrEmpty(error)) StatusText = error;
+        if (!string.IsNullOrEmpty(error))
+        {
+            StatusText = error;
+            OnPropertyChanged(nameof(HasLastTrimmedPath));
+        }
     }
 }

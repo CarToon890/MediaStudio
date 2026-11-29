@@ -57,7 +57,6 @@ public class SettingsService
     {
         error = string.Empty;
         var previous = Settings.DownloadDirectory;
-        string? staging = null;
         try
         {
             var fullPath = Path.GetFullPath(path);
@@ -65,19 +64,13 @@ public class SettingsService
             var probe = Path.Combine(fullPath, ".mediastudio-write-" + Guid.NewGuid().ToString("N"));
             using (var stream = new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose)) { }
             Settings.DownloadDirectory = fullPath;
-            staging = _settingsFilePath + "." + Guid.NewGuid().ToString("N") + ".partial";
-            File.WriteAllText(staging, JsonSerializer.Serialize(Settings, new JsonSerializerOptions { WriteIndented = true }));
-            File.Move(staging, _settingsFilePath, overwrite: true);
+            WriteSettingsAtomically();
         }
         catch
         {
             Settings.DownloadDirectory = previous;
             error = "เปลี่ยนโฟลเดอร์ไม่ได้ ตรวจสอบสิทธิ์ พื้นที่ว่าง และไฟล์ตั้งค่าที่อาจถูกใช้งานอยู่ แล้วลองใหม่";
             return false;
-        }
-        finally
-        {
-            try { if (staging != null && File.Exists(staging)) File.Delete(staging); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         OutputDirectoryChanged?.Invoke();
         return true;
@@ -87,9 +80,26 @@ public class SettingsService
     {
         try
         {
-            var json = JsonSerializer.Serialize(Settings, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(_settingsFilePath, json);
+            WriteSettingsAtomically();
         }
         catch { }
+    }
+
+    private void WriteSettingsAtomically()
+    {
+        string? staging = null;
+        try
+        {
+            var json = JsonSerializer.Serialize(Settings, new JsonSerializerOptions { WriteIndented = true });
+            staging = _settingsFilePath + "." + Guid.NewGuid().ToString("N") + ".partial";
+            File.WriteAllText(staging, json);
+            File.Move(staging, _settingsFilePath, overwrite: true);
+        }
+        finally
+        {
+            try { if (staging != null && File.Exists(staging)) File.Delete(staging); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
     }
 }

@@ -309,6 +309,7 @@ try
     Check(failed && (await File.ReadAllBytesAsync(destination)).SequenceEqual(handler.Payload), "Cancelled download replaced existing executable");
     Check(!Directory.EnumerateFiles(root, "*.partial").Any(), "Cancelled download left partial files");
     Console.WriteLine("PASS: interrupted/cancelled downloads stay unpublished; retry succeeds");
+    await ImprovementRegression.RunAsync(root, source, ffmpeg, dependency);
     }
 }
 finally

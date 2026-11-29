@@ -182,6 +182,11 @@ public partial class AudioTrimmerView : UserControl
             LoadPreview(vm.PreviewFilePath);
             Seek(TimeSpan.FromSeconds(vm.CurrentPositionSeconds));
         }
+        else if (_audioReader is null && !File.Exists(vm.PreviewFilePath))
+        {
+            vm.StatusText = "ไม่พบไฟล์ตัวอย่างเสียง กรุณาเลือกไฟล์ใหม่ (ยังสามารถตัดและบันทึกไฟล์ได้)";
+            return;
+        }
         if (_audioOutput is null || _audioReader is null) return;
         if (vm.IsPlaying)
         {
@@ -382,4 +387,55 @@ public partial class AudioTrimmerView : UserControl
 
     private static double SecondsToX(double seconds, double width, double totalSeconds)
         => Math.Clamp(seconds / Math.Max(totalSeconds, .01) * width, 0, width);
+
+    private void UserControl_PreviewDragOver(object sender, DragEventArgs e)
+    {
+        if (e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            e.Effects = DragDropEffects.Copy;
+            e.Handled = true;
+        }
+    }
+
+    private async void UserControl_Drop(object sender, DragEventArgs e)
+    {
+        try
+        {
+            if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0
+                && File.Exists(files[0]) && DataContext is AudioTrimmerViewModel vm)
+            {
+                vm.InputContext = "ลากไฟล์จากเครื่อง";
+                await vm.LoadFileAsync(files[0]);
+            }
+        }
+        catch { }
+    }
+
+    private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (DataContext is not AudioTrimmerViewModel vm || Keyboard.FocusedElement is TextBox) return;
+
+        if (e.Key == Key.O && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            if (vm.SelectFileCommand.CanExecute(null)) vm.SelectFileCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+        if (!vm.HasLoadedFile || vm.IsBusy || Keyboard.FocusedElement is System.Windows.Controls.Primitives.ButtonBase) return;
+        switch (e.Key)
+        {
+            case Key.Space:
+                if (vm.TogglePlayCommand.CanExecute(null)) vm.TogglePlayCommand.Execute(null);
+                e.Handled = true;
+                break;
+            case Key.OemOpenBrackets:
+                if (vm.SetStartToCurrentCommand.CanExecute(null)) vm.SetStartToCurrentCommand.Execute(null);
+                e.Handled = true;
+                break;
+            case Key.OemCloseBrackets:
+                if (vm.SetEndToCurrentCommand.CanExecute(null)) vm.SetEndToCurrentCommand.Execute(null);
+                e.Handled = true;
+                break;
+        }
+    }
 }

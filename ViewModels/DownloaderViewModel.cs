@@ -232,6 +232,12 @@ public class DownloaderViewModel : ObservableObject
         using var operationLease = operation;
 
         if (!HasMediaInfo) return;
+        var url = UrlInput.Trim();
+        if (DownloadQueue.Any(i => i.IsRunning && string.Equals(i.Url.Trim(), url, StringComparison.OrdinalIgnoreCase)))
+        {
+            StatusText = "กำลังดาวน์โหลดลิงก์นี้อยู่แล้ว";
+            return;
+        }
         if (!FileNameService.TryNormalizeBaseName(OutputFileName, out var normalizedName, out var fileNameError))
         {
             FileNameError = fileNameError;
@@ -244,7 +250,7 @@ public class DownloaderViewModel : ObservableObject
         var downloadItem = new DownloadItem
         {
             Title = CurrentMediaInfo?.Title ?? "กำลังเตรียมการ...",
-            Url = UrlInput,
+            Url = url,
             ThumbnailUrl = CurrentMediaInfo?.ThumbnailUrl ?? string.Empty,
             Quality = SelectedQuality,
             IsAudioOnly = IsAudioOnly,
