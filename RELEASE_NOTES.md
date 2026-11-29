@@ -1,6 +1,6 @@
-# MediaStudio v1.2.0
+# MediaStudio v1.2.1
 
-## v1.2.0 — ยกเครื่อง Pro Studio UI, ออกแบบหน้าตัดวิดีโอใหม่ และแก้บัคสำคัญ
+## v1.2.1 — ยกเครื่อง Pro Studio UI, ออกแบบหน้าตัดวิดีโอใหม่ และแก้บัคสำคัญ
 
 ### ยกเครื่อง UI ใหม่ทั้งหมด (Pro Studio Dark)
 - ปรับโทนสี ระยะห่าง และตัวอักษรใหม่ใน `Themes/StudioResources.xaml` พร้อมรองรับ Mica backdrop และ Status Strip แสดงความพร้อมระบบแบบเรียลไทม์
