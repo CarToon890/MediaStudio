@@ -281,7 +281,7 @@ public class TrimmerViewModel : ObservableObject
         }
 
         IsTrimming = true;
-        StatusText = "กำลังตัดคลิป (โหมด Lossless ความเร็วสูง)...";
+        StatusText = "กำลังตัดคลิปให้ตรงเวลาที่เลือก...";
 
         try
         {
@@ -291,13 +291,15 @@ public class TrimmerViewModel : ObservableObject
             var start = TimeSpan.FromSeconds(StartSeconds);
             var end = TimeSpan.FromSeconds(EndSeconds);
 
-            var result = await _ffmpegService.LosslessTrimAsync(SourceFilePath, start, end, outputFolder);
+            var result = await _ffmpegService.TrimVideoAsync(SourceFilePath, start, end, outputFolder);
 
             if (result.Success)
             {
-                StatusText = "ตัดวิดีโอเสร็จสมบูรณ์";
+                var requested = (end - start).TotalSeconds;
+                var actual = (await _ffmpegService.GetDurationAsync(result.OutputPath)).TotalSeconds;
+                StatusText = DescribeTrimResult(requested, actual, result.Detail);
                 LastTrimmedPath = result.OutputPath;
-                _workspace.Register(result.OutputPath, "Video Trimmer", (end - start).TotalSeconds);
+                _workspace.Register(result.OutputPath, "Video Trimmer", actual > 0 ? actual : requested);
             }
             else
             {
@@ -307,6 +309,17 @@ public class TrimmerViewModel : ObservableObject
         catch (OperationCanceledException) { StatusText = "ยกเลิกการตัดวิดีโอแล้ว สามารถลองใหม่ได้"; }
         catch (Exception ex) { StatusText = $"ตัดวิดีโอไม่สำเร็จ: {ex.Message} ตรวจสอบโฟลเดอร์บันทึกแล้วลองใหม่"; }
         finally { IsTrimming = false; }
+    }
+
+    /// <summary>Reports the real length of the output so a mismatch with the selection is never hidden.</summary>
+    public static string DescribeTrimResult(double requestedSeconds, double actualSeconds, string detail)
+    {
+        var suffix = string.IsNullOrWhiteSpace(detail) ? string.Empty : $" • {detail}";
+        if (actualSeconds <= 0) return $"ตัดวิดีโอเสร็จสมบูรณ์{suffix}";
+        var length = TimeSpan.FromSeconds(actualSeconds).ToString(@"hh\:mm\:ss\.f");
+        if (Math.Abs(actualSeconds - requestedSeconds) > 0.5)
+            return $"ตัดวิดีโอเสร็จ แต่ไฟล์ยาว {length} ไม่ตรงกับช่วงที่เลือก ({TimeSpan.FromSeconds(requestedSeconds):hh\\:mm\\:ss\\.f}){suffix}";
+        return $"ตัดวิดีโอเสร็จสมบูรณ์ ความยาว {length}{suffix}";
     }
 
     private void Send(ToolDestination destination)

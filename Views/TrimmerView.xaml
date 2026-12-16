@@ -32,7 +32,7 @@
                     <Border Grid.Column="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Top"
                             Background="{StaticResource StudioSurfaceElevatedBrush}"
                             BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1">
-                        <TextBlock Text="Lossless • ไม่เข้ารหัสใหม่" FontSize="11.5" FontWeight="SemiBold"
+                        <TextBlock Text="ตรงวินาที • เข้ารหัสใหม่เฉพาะรอยตัด" FontSize="11.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </Border>
                 </Grid>
