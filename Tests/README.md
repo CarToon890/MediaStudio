@@ -118,3 +118,7 @@ engine path):
 This fixture serves synthetic MP4 on an ephemeral loopback-only port, exercises
 real yt-dlp metadata/download/remux plus FFmpeg resize, and removes its test data.
 It does not download personal media, play audio or open windows.
+
+## Video trim accuracy
+
+`TrimAccuracyRegression.cs` cuts synthetic H.264 clips (keyframe every 5 s, B-frames, with and without audio, MP4 and MKV) at keyframe-aligned and mid-GOP points and checks the exact video frame count, audio length and clean decoding. It also covers ranges without a keyframe (full re-encode), open GOPs (never stream-copied) and rotation metadata. `TrimmerShortcutRegression.cs` checks that Space plays/pauses even while a button such as "-1 วิ" has focus.

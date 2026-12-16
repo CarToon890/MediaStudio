@@ -34,8 +34,10 @@ public sealed class MediaOperationResult
     public bool Success { get; init; }
     public string OutputPath { get; init; } = string.Empty;
     public string ErrorMessage { get; init; } = string.Empty;
+    /// <summary>Optional short description of how the result was produced (shown to the user).</summary>
+    public string Detail { get; init; } = string.Empty;
 
-    public static MediaOperationResult Completed(string path) => new() { Success = true, OutputPath = path };
+    public static MediaOperationResult Completed(string path, string detail = "") => new() { Success = true, OutputPath = path, Detail = detail };
     public static MediaOperationResult Failed(string message) => new() { ErrorMessage = message };
 }
 

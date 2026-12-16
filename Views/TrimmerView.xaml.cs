@@ -512,7 +512,7 @@ public partial class TrimmerView : UserControl
             e.Handled = true;
             return;
         }
-        if (!vm.CanEdit || Keyboard.FocusedElement is System.Windows.Controls.Primitives.ButtonBase) return;
+        if (!vm.CanEdit || !TrimmerShortcuts.Handles(e.Key, Keyboard.Modifiers, Keyboard.FocusedElement)) return;
         switch (e.Key)
         {
             case Key.Space:
@@ -528,5 +528,24 @@ public partial class TrimmerView : UserControl
                 e.Handled = true;
                 break;
         }
+    }
+}
+
+/// <summary>
+/// Decides which keys the trimmer page takes over. Space always means play/pause here, even when a
+/// button such as "-1 s" still has focus after a click; otherwise WPF would click that button again.
+/// Buttons stay usable from the keyboard with Enter. Text input and drop-down lists keep their keys.
+/// </summary>
+public static class TrimmerShortcuts
+{
+    public static bool Handles(Key key, ModifierKeys modifiers, IInputElement? focused)
+    {
+        if (modifiers != ModifierKeys.None) return false;
+        if (focused is TextBox or System.Windows.Controls.Primitives.TextBoxBase or ComboBox or PasswordBox) return false;
+        return key switch
+        {
+            Key.Space or Key.OemOpenBrackets or Key.OemCloseBrackets => true,
+            _ => false
+        };
     }
 }

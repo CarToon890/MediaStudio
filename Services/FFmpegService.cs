@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -281,43 +283,54 @@ public class FFmpegService : IDisposable
         return (exitCode == 0, lastError);
     }
 
-    public virtual async Task<MediaOperationResult> LosslessTrimAsync(string inputFilePath, TimeSpan start, TimeSpan end, string outputFolder, CancellationToken ct = default)
+    /// <summary>
+    /// Cuts [start, end) so the result matches the requested range. Only the frames before the first
+    /// keyframe and after the last keyframe inside the range are re-encoded; everything between them
+    /// is stream-copied, and audio is copied. Falls back to a full re-encode when that is not possible,
+    /// and to a keyframe-aligned stream copy as a last resort.
+    /// </summary>
+    public virtual async Task<MediaOperationResult> TrimVideoAsync(string inputFilePath, TimeSpan start, TimeSpan end, string outputFolder, CancellationToken ct = default)
     {
         if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath))
             return MediaOperationResult.Failed("ไม่พบไฟล์ต้นทางหรือเอนจิน FFmpeg");
+        if (end <= start) return MediaOperationResult.Failed("เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น");
 
         string? outputFilePath = null;
+        var work = Path.Combine(Path.GetTempPath(), $"mediastudio-trim-{Guid.NewGuid():N}");
         try
         {
             Directory.CreateDirectory(outputFolder);
+            Directory.CreateDirectory(work);
 
             var baseName = Path.GetFileNameWithoutExtension(inputFilePath);
             var ext = Path.GetExtension(inputFilePath).TrimStart('.');
             outputFilePath = ReserveOutputPath(outputFolder, $"{baseName}_trimmed", ext);
 
-            var startStr = start.ToString(@"hh\:mm\:ss\.fff", CultureInfo.InvariantCulture);
-            var duration = end - start;
-            var durationStr = duration.ToString(@"hh\:mm\:ss\.fff", CultureInfo.InvariantCulture);
+            var s = start.TotalSeconds;
+            var e = end.TotalSeconds;
+            var source = await ProbeTrimSourceAsync(inputFilePath, s, e, ct);
 
-            var args = new System.Collections.Generic.List<string>
+            if (source.Encoder != null && source.Packets.Count > 0)
             {
-                "-y",
-                "-ss", startStr,
-                "-t", durationStr,
-                "-i", inputFilePath
-            };
+                var plan = VideoTrimPlanner.Plan(source.Packets, s, e, source.Duration);
+                if (plan.Strategy == VideoTrimStrategy.SmartCut
+                    && await SmartCutAsync(inputFilePath, outputFilePath, plan, source, work, ct)
+                    && HasContent(outputFilePath))
+                    return MediaOperationResult.Completed(outputFilePath, plan.HasHead || plan.HasTail
+                        ? "ตรงวินาที (เข้ารหัสใหม่เฉพาะรอยตัด)" : "ตรงวินาที (ไม่เข้ารหัสใหม่)");
+                ct.ThrowIfCancellationRequested();
+            }
 
-            args.AddRange(new[] { "-c", "copy", "-avoid_negative_ts", "make_zero" });
+            if (await ReencodeRangeAsync(inputFilePath, outputFilePath, s, e, source, ct) && HasContent(outputFilePath))
+                return MediaOperationResult.Completed(outputFilePath, "ตรงวินาที (เข้ารหัสใหม่ทั้งช่วง)");
+            ct.ThrowIfCancellationRequested();
 
-            args.Add(outputFilePath);
+            // Last resort: the pre-1.2.2 behaviour. Starts at the keyframe before the requested start,
+            // so the caller reports the real length instead of the requested one.
+            if (await RunFfmpegAsync(new[] { "-y", "-ss", Seconds(s), "-t", Seconds(e - s), "-i", inputFilePath,
+                    "-c", "copy", "-avoid_negative_ts", "make_zero", outputFilePath }, ct) == 0 && HasContent(outputFilePath))
+                return MediaOperationResult.Completed(outputFilePath, "ตัดตาม keyframe (อาจยาวกว่าที่เลือก)");
 
-            var result = await Cli.Wrap(_dependencyService.FFmpegPath)
-                .WithArguments(args)
-                .WithValidation(CommandResultValidation.None)
-                .ExecuteAsync(ct);
-
-            if (result.ExitCode == 0 && new FileInfo(outputFilePath).Length > 0)
-                return MediaOperationResult.Completed(outputFilePath);
             TryDeleteOutput(outputFilePath);
             return MediaOperationResult.Failed("FFmpeg ไม่สามารถตัดไฟล์นี้ได้");
         }
@@ -331,7 +344,195 @@ public class FFmpegService : IDisposable
             TryDeleteOutput(outputFilePath);
             return MediaOperationResult.Failed(ex.Message);
         }
+        finally
+        {
+            try { if (Directory.Exists(work)) Directory.Delete(work, true); } catch { }
+        }
     }
+
+    private sealed class TrimSource
+    {
+        public double Duration { get; init; }
+        public bool HasAudio { get; init; }
+        public double Rotation { get; init; }
+        public string Codec { get; init; } = string.Empty;
+        public TrimEncoder? Encoder { get; init; }
+        public IReadOnlyList<VideoPacketInfo> Packets { get; init; } = Array.Empty<VideoPacketInfo>();
+    }
+
+    /// <param name="Arguments">Encoder arguments that reproduce the source stream format.</param>
+    /// <param name="SegmentFormat">Container for the pieces. MPEG-TS keeps H.264/HEVC parameter sets in-band so pieces with different encoder settings join cleanly.</param>
+    private sealed record TrimEncoder(string[] Arguments, string SegmentFormat, string SegmentExtension);
+
+    private static readonly Regex VideoStreamRegex = new(@"Stream #0:\d+[^:]*: Video:\s*([a-z0-9_]+)(?:\s*\(([^)]*)\))?[^,]*,\s*([a-z0-9_]+)", RegexOptions.Compiled);
+    private static readonly Regex StartRegex = new(@"Duration:[^,]*,\s*start:\s*(-?\d+(?:\.\d+)?)", RegexOptions.Compiled);
+    private static readonly Regex RotationRegex = new(@"rotation of (-?\d+(?:\.\d+)?) degrees", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    private async Task<TrimSource> ProbeTrimSourceAsync(string inputFilePath, double start, double end, CancellationToken ct)
+    {
+        // Stream-copy the video packets of the range into framecrc: no decoding, so this is fast for any codec.
+        // Copy rebases timestamps to the seek position, which ParseFrameCrc adds back.
+        var stdout = new List<string>();
+        var stderr = new System.Text.StringBuilder();
+        var args = new List<string> { "-hide_banner", "-nostdin" };
+        if (start > 0) args.AddRange(new[] { "-ss", Seconds(start) });
+        args.AddRange(new[] { "-i", inputFilePath, "-map", "0:v:0", "-c", "copy", "-t", Seconds(end - start + 2), "-f", "framecrc", "-" });
+        var result = await Cli.Wrap(_dependencyService.FFmpegPath)
+            .WithArguments(args)
+            .WithStandardOutputPipe(PipeTarget.ToDelegate(line => stdout.Add(line)))
+            .WithStandardErrorPipe(PipeTarget.ToStringBuilder(stderr))
+            .WithValidation(CommandResultValidation.None)
+            .ExecuteAsync(ct);
+
+        var log = stderr.ToString();
+        var duration = DurationRegex.Match(log);
+        var video = VideoStreamRegex.Match(log);
+        var rotation = RotationRegex.Match(log);
+        var codec = video.Success ? video.Groups[1].Value : string.Empty;
+        return new TrimSource
+        {
+            Duration = duration.Success
+                ? int.Parse(duration.Groups[1].Value) * 3600 + int.Parse(duration.Groups[2].Value) * 60 + double.Parse(duration.Groups[3].Value, CultureInfo.InvariantCulture)
+                : 0,
+            HasAudio = Regex.IsMatch(log, @"Stream #0:\d+[^:]*: Audio:"),
+            Rotation = rotation.Success ? double.Parse(rotation.Groups[1].Value, CultureInfo.InvariantCulture) : 0,
+            Codec = codec,
+            Encoder = video.Success ? EncoderFor(codec, video.Groups[2].Value, video.Groups[3].Value) : null,
+            Packets = result.ExitCode == 0 ? VideoTrimPlanner.ParseFrameCrc(stdout, start) : Array.Empty<VideoPacketInfo>()
+        };
+    }
+
+    private static TrimEncoder? EncoderFor(string codec, string profile, string pixelFormat)
+    {
+        var pix = new[] { "-pix_fmt", pixelFormat };
+        switch (codec)
+        {
+            case "h264":
+                var args = new List<string> { "-c:v", "libx264", "-preset", "veryfast", "-crf", "16" };
+                var x264Profile = profile.Trim().ToLowerInvariant() switch
+                {
+                    "baseline" or "constrained baseline" => "baseline",
+                    "main" => "main",
+                    "high" => "high",
+                    "high 10" => "high10",
+                    "high 4:2:2" => "high422",
+                    "high 4:4:4 predictive" => "high444",
+                    _ => null
+                };
+                if (x264Profile != null) args.AddRange(new[] { "-profile:v", x264Profile });
+                args.AddRange(pix);
+                return new TrimEncoder(args.ToArray(), "mpegts", "ts");
+            case "hevc":
+                return new TrimEncoder(new[] { "-c:v", "libx265", "-preset", "veryfast", "-crf", "18", "-x265-params", "log-level=error" }.Concat(pix).ToArray(), "mpegts", "ts");
+            case "vp9":
+                return new TrimEncoder(new[] { "-c:v", "libvpx-vp9", "-deadline", "good", "-cpu-used", "4", "-row-mt", "1", "-crf", "20", "-b:v", "0" }.Concat(pix).ToArray(), "matroska", "mkv");
+            default:
+                return null;
+        }
+    }
+
+    private async Task<bool> SmartCutAsync(string input, string output, VideoTrimPlan plan, TrimSource source, string work, CancellationToken ct)
+    {
+        var encoder = source.Encoder!;
+        // Seek a hair past/before exact keyframes so decimal rounding never lands on the previous GOP.
+        const double nudge = 0.0005;
+        var list = new System.Text.StringBuilder();
+        void Add(string name, double? duration)
+        {
+            list.Append("file '").Append(name).Append("'\n");
+            if (duration != null) list.Append("duration ").Append(Seconds(duration.Value)).Append('\n');
+        }
+
+        if (plan.HasHead)
+        {
+            var name = "head." + encoder.SegmentExtension;
+            var args = new List<string> { "-y", "-noautorotate", "-ss", Seconds(plan.Start), "-i", input,
+                "-t", Seconds(plan.CopyStart - plan.Start - nudge), "-map", "0:v:0", "-an", "-sn", "-dn", "-fps_mode", "passthrough" };
+            args.AddRange(encoder.Arguments);
+            args.AddRange(new[] { "-f", encoder.SegmentFormat, Path.Combine(work, name) });
+            if (await RunFfmpegAsync(args, ct) != 0) return false;
+            Add(name, plan.CopyStart - plan.Start);
+        }
+
+        var middle = "middle." + encoder.SegmentExtension;
+        if (await RunFfmpegAsync(new[] { "-y", "-ss", Seconds(plan.CopyStart + nudge), "-i", input,
+                "-map", "0:v:0", "-an", "-sn", "-dn", "-c:v", "copy", "-frames:v", plan.CopyPacketCount.ToString(CultureInfo.InvariantCulture),
+                "-f", encoder.SegmentFormat, Path.Combine(work, middle) }, ct) != 0) return false;
+        Add(middle, plan.HasTail ? plan.CopyEnd - plan.CopyStart : null);
+
+        if (plan.HasTail)
+        {
+            var name = "tail." + encoder.SegmentExtension;
+            var seek = plan.CopyEnd - nudge;
+            var args = new List<string> { "-y", "-noautorotate", "-ss", Seconds(seek), "-i", input,
+                "-t", Seconds(plan.End - seek - nudge), "-map", "0:v:0", "-an", "-sn", "-dn", "-fps_mode", "passthrough" };
+            args.AddRange(encoder.Arguments);
+            args.AddRange(new[] { "-f", encoder.SegmentFormat, Path.Combine(work, name) });
+            if (await RunFfmpegAsync(args, ct) != 0) return false;
+            Add(name, null);
+        }
+
+        var listPath = Path.Combine(work, "list.txt");
+        await File.WriteAllTextAsync(listPath, list.ToString(), ct);
+
+        string? audioPath = null;
+        if (source.HasAudio)
+        {
+            // Audio packets are all keyframes: seek a little early, then drop packets before the start
+            // with an output seek so the audio begins at the requested time instead of the video keyframe.
+            audioPath = Path.Combine(work, "audio.mka");
+            var preRoll = Math.Min(plan.Start, 5);
+            var args = new List<string> { "-y" };
+            if (plan.Start - preRoll > 0) args.AddRange(new[] { "-ss", Seconds(plan.Start - preRoll) });
+            args.AddRange(new[] { "-i", input });
+            if (preRoll > 0) args.AddRange(new[] { "-ss", Seconds(preRoll) });
+            args.AddRange(new[] { "-t", Seconds(plan.End - plan.Start), "-map", "0:a", "-vn", "-sn", "-dn", "-c", "copy", audioPath });
+            if (await RunFfmpegAsync(args, ct) != 0) return false;
+        }
+
+        var mux = new List<string> { "-y" };
+        // Re-encoded pieces are written without the display matrix; restore it on the joined stream.
+        if (Math.Abs(source.Rotation) > 0.01) mux.AddRange(new[] { "-display_rotation:v:0", Seconds(source.Rotation) });
+        mux.AddRange(new[] { "-f", "concat", "-safe", "0", "-i", listPath });
+        if (audioPath != null) mux.AddRange(new[] { "-i", audioPath });
+        mux.AddRange(new[] { "-map", "0:v:0" });
+        if (audioPath != null) mux.AddRange(new[] { "-map", "1:a" });
+        mux.AddRange(new[] { "-c", "copy" });
+        if (IsMp4Family(output)) mux.AddRange(new[] { "-movflags", "+faststart" });
+        mux.Add(output);
+        return await RunFfmpegAsync(mux, ct) == 0;
+    }
+
+    private async Task<bool> ReencodeRangeAsync(string input, string output, double start, double end, TrimSource source, CancellationToken ct)
+    {
+        var ext = Path.GetExtension(output).ToLowerInvariant();
+        var args = new List<string> { "-y", "-ss", Seconds(start), "-i", input, "-t", Seconds(end - start), "-map", "0:v:0", "-map", "0:a?" };
+        if (source.Encoder != null) args.AddRange(source.Encoder.Arguments);
+        else if (ext == ".webm") args.AddRange(new[] { "-c:v", "libvpx-vp9", "-deadline", "good", "-cpu-used", "4", "-row-mt", "1", "-crf", "30", "-b:v", "0" });
+        else args.AddRange(new[] { "-c:v", "libx264", "-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p" });
+        args.AddRange(ext switch
+        {
+            ".webm" => new[] { "-c:a", "libopus", "-b:a", "160k" },
+            ".avi" => new[] { "-c:a", "libmp3lame", "-q:a", "2" },
+            _ => new[] { "-c:a", "aac", "-b:a", "192k" }
+        });
+        if (IsMp4Family(output)) args.AddRange(new[] { "-movflags", "+faststart" });
+        args.Add(output);
+        return await RunFfmpegAsync(args, ct) == 0;
+    }
+
+    private async Task<int> RunFfmpegAsync(IEnumerable<string> args, CancellationToken ct)
+    {
+        var result = await Cli.Wrap(_dependencyService.FFmpegPath)
+            .WithArguments(new[] { "-hide_banner", "-nostdin", "-loglevel", "error" }.Concat(args))
+            .WithValidation(CommandResultValidation.None)
+            .ExecuteAsync(ct);
+        return result.ExitCode;
+    }
+
+    private static string Seconds(double value) => value.ToString("0.######", CultureInfo.InvariantCulture);
+    private static bool HasContent(string path) => File.Exists(path) && new FileInfo(path).Length > 0;
+    private static bool IsMp4Family(string path) => Path.GetExtension(path).ToLowerInvariant() is ".mp4" or ".mov" or ".m4v";
 
     public virtual async Task<AudioWaveformResult> AnalyzeAudioAsync(string inputFilePath, int peakCount = 900, CancellationToken ct = default)
     {
