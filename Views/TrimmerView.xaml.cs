@@ -13,14 +13,10 @@ namespace MediaStudio.Views;
 
 public partial class TrimmerView : UserControl
 {
-    private enum TimelineDragTarget { None, Start, End, Playhead }
-
     private readonly DispatcherTimer _positionTimer = new() { Interval = TimeSpan.FromMilliseconds(200) };
     private bool _isUserSeeking;
-    private bool _isScrubbingSlider;
     private bool _mediaOpened;
     private bool _mediaFailed;
-    private TimelineDragTarget _timelineDragTarget;
     private CancellationTokenSource? _fallbackPlayCts;
     private Window? _hostWindow;
 
@@ -33,7 +29,10 @@ public partial class TrimmerView : UserControl
         IsVisibleChanged += (_, _) =>
         {
             if (!IsVisible) PausePreview();
-            else DrawRangeTimeline();
+        };
+        Timeline.SeekRequested += seconds =>
+        {
+            if (DataContext is TrimmerViewModel { CanEdit: true }) OnRequestSeek(TimeSpan.FromSeconds(seconds));
         };
         PreviewPlayer.MediaFailed += (_, _) =>
         {
@@ -68,7 +67,6 @@ public partial class TrimmerView : UserControl
         }
         _hostWindow = Window.GetWindow(this);
         if (_hostWindow != null) _hostWindow.StateChanged += HostWindowStateChanged;
-        DrawRangeTimeline();
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -106,12 +104,6 @@ public partial class TrimmerView : UserControl
         else if (e.PropertyName == nameof(TrimmerViewModel.PreviewFrameBytes))
         {
             UpdatePreviewFrameImage(vm.PreviewFrameBytes);
-        }
-        else if (e.PropertyName is nameof(TrimmerViewModel.StartSeconds) or nameof(TrimmerViewModel.EndSeconds)
-                 or nameof(TrimmerViewModel.CurrentPositionSeconds) or nameof(TrimmerViewModel.TotalSeconds)
-                 or nameof(TrimmerViewModel.HasLoadedFile))
-        {
-            DrawRangeTimeline();
         }
     }
 
@@ -160,8 +152,6 @@ public partial class TrimmerView : UserControl
         _positionTimer.Stop();
         StopFallbackPlayback();
         PreviewPlayer.Pause();
-        _timelineDragTarget = TimelineDragTarget.None;
-        if (RangeTimelineHost.IsMouseCaptured) RangeTimelineHost.ReleaseMouseCapture();
         if (DataContext is TrimmerViewModel vm) vm.IsPlaying = false;
     }
 
@@ -293,7 +283,7 @@ public partial class TrimmerView : UserControl
 
     private void PositionTimer_Tick(object? sender, EventArgs e)
     {
-        if (!_isUserSeeking && !_isScrubbingSlider && DataContext is TrimmerViewModel vm && PreviewPlayer.NaturalDuration.HasTimeSpan)
+        if (!_isUserSeeking && !Timeline.IsDragging && DataContext is TrimmerViewModel vm && PreviewPlayer.NaturalDuration.HasTimeSpan)
         {
             vm.CurrentPositionSeconds = PreviewPlayer.Position.TotalSeconds;
             if (vm.CurrentPositionSeconds >= vm.EndSeconds && vm.EndSeconds > vm.StartSeconds)
@@ -324,160 +314,6 @@ public partial class TrimmerView : UserControl
             PreviewPlayer.Position = TimeSpan.FromSeconds(vm.StartSeconds);
         }
     }
-
-    private void ScrubberSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        _isScrubbingSlider = true;
-    }
-
-    private void ScrubberSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        _isScrubbingSlider = false;
-        if (DataContext is TrimmerViewModel vm && vm.CanEdit)
-            OnRequestSeek(TimeSpan.FromSeconds(ScrubberSlider.Value));
-    }
-
-    private void ScrubberSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (!_isScrubbingSlider || _isUserSeeking || DataContext is not TrimmerViewModel vm || !vm.CanEdit) return;
-        OnRequestSeek(TimeSpan.FromSeconds(e.NewValue));
-    }
-
-    private void RangeTimelineHost_SizeChanged(object sender, SizeChangedEventArgs e) => DrawRangeTimeline();
-
-    private void RangeTimelineHost_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
-    {
-        if (DataContext is not TrimmerViewModel vm || !vm.CanEdit || vm.TotalSeconds <= 0) return;
-        var width = Math.Max(RangeTimelineHost.ActualWidth, 1);
-        var x = Math.Clamp(e.GetPosition(RangeTimelineHost).X, 0, width);
-        var startX = SecondsToX(vm.StartSeconds, width, vm.TotalSeconds);
-        var endX = SecondsToX(vm.EndSeconds, width, vm.TotalSeconds);
-
-        _timelineDragTarget = Math.Abs(x - startX) <= 12
-            ? TimelineDragTarget.Start
-            : Math.Abs(x - endX) <= 12
-                ? TimelineDragTarget.End
-                : TimelineDragTarget.Playhead;
-
-        RangeTimelineHost.CaptureMouse();
-        ApplyTimelineDrag(x, width, vm);
-        e.Handled = true;
-    }
-
-    private void RangeTimelineHost_MouseMove(object sender, MouseEventArgs e)
-    {
-        if (_timelineDragTarget == TimelineDragTarget.None || e.LeftButton != MouseButtonState.Pressed
-            || DataContext is not TrimmerViewModel vm || vm.TotalSeconds <= 0) return;
-        var width = Math.Max(RangeTimelineHost.ActualWidth, 1);
-        ApplyTimelineDrag(Math.Clamp(e.GetPosition(RangeTimelineHost).X, 0, width), width, vm);
-    }
-
-    private void RangeTimelineHost_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        _timelineDragTarget = TimelineDragTarget.None;
-        if (RangeTimelineHost.IsMouseCaptured) RangeTimelineHost.ReleaseMouseCapture();
-    }
-
-    private void ApplyTimelineDrag(double x, double width, TrimmerViewModel vm)
-    {
-        var seconds = x / width * vm.TotalSeconds;
-        switch (_timelineDragTarget)
-        {
-            case TimelineDragTarget.Start:
-                vm.StartSeconds = Math.Clamp(seconds, 0, Math.Max(0, vm.EndSeconds - 0.1));
-                OnRequestSeek(TimeSpan.FromSeconds(vm.StartSeconds));
-                break;
-            case TimelineDragTarget.End:
-                vm.EndSeconds = Math.Clamp(seconds, Math.Min(vm.TotalSeconds, vm.StartSeconds + 0.1), vm.TotalSeconds);
-                OnRequestSeek(TimeSpan.FromSeconds(vm.EndSeconds));
-                break;
-            default:
-                OnRequestSeek(TimeSpan.FromSeconds(Math.Clamp(seconds, 0, vm.TotalSeconds)));
-                break;
-        }
-    }
-
-    private void DrawRangeTimeline()
-    {
-        if (RangeTimelineCanvas == null || RangeTimelineHost == null || DataContext is not TrimmerViewModel vm) return;
-        RangeTimelineCanvas.Children.Clear();
-
-        var width = RangeTimelineHost.ActualWidth;
-        var height = RangeTimelineHost.ActualHeight > 0 ? RangeTimelineHost.ActualHeight : 56;
-        if (width <= 1 || vm.TotalSeconds <= 0 || !vm.HasLoadedFile) return;
-
-        RangeTimelineCanvas.Width = width;
-        var startX = SecondsToX(vm.StartSeconds, width, vm.TotalSeconds);
-        var endX = SecondsToX(vm.EndSeconds, width, vm.TotalSeconds);
-        var playX = SecondsToX(vm.CurrentPositionSeconds, width, vm.TotalSeconds);
-
-        // Excluded regions (shaded dark)
-        AddTimelineRect(0, startX, height, Color.FromArgb(150, 0, 0, 0));
-        AddTimelineRect(endX, Math.Max(0, width - endX), height, Color.FromArgb(150, 0, 0, 0));
-
-        // Selected range highlight
-        AddTimelineRect(startX, Math.Max(0, endX - startX), height, Color.FromArgb(48, 59, 130, 246));
-
-        // Top/bottom selection border lines
-        RangeTimelineCanvas.Children.Add(new Line
-        {
-            X1 = startX, X2 = endX, Y1 = 1, Y2 = 1,
-            Stroke = new SolidColorBrush(Color.FromRgb(59, 130, 246)), StrokeThickness = 2
-        });
-        RangeTimelineCanvas.Children.Add(new Line
-        {
-            X1 = startX, X2 = endX, Y1 = height - 1, Y2 = height - 1,
-            Stroke = new SolidColorBrush(Color.FromRgb(59, 130, 246)), StrokeThickness = 2
-        });
-
-        // Start & End handles
-        AddRangeHandle(startX, height, Color.FromRgb(16, 185, 129), "เริ่ม", alignLeft: true);
-        AddRangeHandle(endX, height, Color.FromRgb(245, 158, 11), "สิ้นสุด", alignLeft: false);
-
-        // Playhead line
-        RangeTimelineCanvas.Children.Add(new Line
-        {
-            X1 = playX, X2 = playX, Y1 = 0, Y2 = height,
-            Stroke = new SolidColorBrush(Color.FromRgb(34, 211, 238)), StrokeThickness = 2
-        });
-    }
-
-    private void AddTimelineRect(double x, double width, double height, Color fill)
-    {
-        if (width <= 0) return;
-        var rect = new Rectangle { Width = width, Height = height, Fill = new SolidColorBrush(fill) };
-        Canvas.SetLeft(rect, x);
-        Canvas.SetTop(rect, 0);
-        RangeTimelineCanvas.Children.Add(rect);
-    }
-
-    private void AddRangeHandle(double x, double height, Color color, string labelText, bool alignLeft)
-    {
-        var brush = new SolidColorBrush(color);
-        RangeTimelineCanvas.Children.Add(new Line
-        {
-            X1 = x, X2 = x, Y1 = 0, Y2 = height, Stroke = brush, StrokeThickness = 3
-        });
-        var tag = new Border
-        {
-            Background = brush,
-            CornerRadius = new CornerRadius(3),
-            Padding = new Thickness(5, 1, 5, 1),
-            Child = new TextBlock
-            {
-                Text = labelText,
-                Foreground = Brushes.Black,
-                FontSize = 10,
-                FontWeight = FontWeights.Bold
-            }
-        };
-        Canvas.SetLeft(tag, alignLeft ? Math.Min(x + 3, Math.Max(0, RangeTimelineCanvas.Width - 38)) : Math.Max(0, x - 38));
-        Canvas.SetTop(tag, 4);
-        RangeTimelineCanvas.Children.Add(tag);
-    }
-
-    private static double SecondsToX(double seconds, double width, double totalSeconds)
-        => Math.Clamp(seconds / Math.Max(totalSeconds, 0.01) * width, 0, width);
 
     private void UserControl_PreviewDragOver(object sender, DragEventArgs e)
     {

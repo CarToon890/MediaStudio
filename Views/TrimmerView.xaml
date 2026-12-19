@@ -37,7 +37,7 @@
                     </Border>
                 </Grid>
                 <Expander Header="วิธีใช้และคีย์ลัด" Margin="0,10,0,0">
-                    <TextBlock Text="เลือกหรือลากไฟล์มาวาง ใช้แถบเลื่อนใต้จอเพื่อดูภาพและกดตั้งจุดเริ่ม/สิ้นสุด หรือลากบนแถบช่วงเวลาด้านขวา (คีย์ลัด: Space เล่น/หยุด, [ ตั้งจุดเริ่ม, ] ตั้งจุดสิ้นสุด, Ctrl+O เปิดไฟล์)"
+                    <TextBlock Text="เลือกหรือลากไฟล์มาวาง ลากที่จับสีเหลืองบนแถบภาพใต้จอเพื่อเลือกช่วงที่จะเก็บ (คลื่นเสียงอยู่บนภาพ) แตะหรือลากบนแถบเพื่อดูภาพตรงจุดนั้น และปรับละเอียดด้วยปุ่ม ±0.1 วินาที (คีย์ลัด: Space เล่น/หยุด, [ ตั้งจุดเริ่ม, ] ตั้งจุดสิ้นสุด, ลูกศรซ้ายขวาเมื่อโฟกัสที่แถบ, Ctrl+O เปิดไฟล์)"
                                TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                 </Expander>
             </StackPanel>
@@ -142,15 +142,16 @@
                             </Grid>
                         </Border>
 
-                        <!-- Independent Playback Scrubber (does not alter Start/End trim markers) -->
-                        <Slider x:Name="ScrubberSlider" Grid.Row="2" Margin="0,10,0,6"
-                                AutomationProperties.Name="แถบเลื่อนตำแหน่งวิดีโอ"
-                                Minimum="0" Maximum="{Binding TotalSeconds}"
-                                Value="{Binding CurrentPositionSeconds, Mode=OneWay}"
-                                IsEnabled="{Binding CanEdit}"
-                                PreviewMouseLeftButtonDown="ScrubberSlider_PreviewMouseLeftButtonDown"
-                                PreviewMouseLeftButtonUp="ScrubberSlider_PreviewMouseLeftButtonUp"
-                                ValueChanged="ScrubberSlider_ValueChanged" />
+                        <!-- iPhone-style strip: frames + waveform + yellow handles + playhead -->
+                        <views:TrimTimeline x:Name="Timeline" Grid.Row="2" Margin="0,12,0,8" Height="76"
+                                            AutomationProperties.Name="แถบตัดวิดีโอ ลากที่จับสีเหลืองเพื่อเลือกช่วง ลูกศรซ้ายขวาเลื่อนหัวอ่านทีละ 0.1 วินาที"
+                                            Duration="{Binding TotalSeconds}"
+                                            Start="{Binding StartSeconds, Mode=TwoWay}"
+                                            End="{Binding EndSeconds, Mode=TwoWay}"
+                                            Position="{Binding CurrentPositionSeconds, Mode=OneWay}"
+                                            Peaks="{Binding WaveformPeaks}"
+                                            Thumbnails="{Binding Filmstrip}"
+                                            IsEnabled="{Binding CanEdit}" />
 
                         <!-- Transport & Quick Marker Controls -->
                         <StackPanel Grid.Row="3">
@@ -179,6 +180,24 @@
                                            Content="+1 วิ" ToolTip="เดินหน้า 1 วินาที"
                                            Command="{Binding NudgeForwardCommand}" IsEnabled="{Binding CanEdit}"
                                            Padding="12,6" />
+                            </WrapPanel>
+
+                            <!-- Fine adjustment of the yellow handles, 0.1 s per press -->
+                            <WrapPanel Margin="0,0,0,10">
+                                <TextBlock Text="จุดเริ่ม" VerticalAlignment="Center" Margin="0,0,6,0" Style="{StaticResource SecondaryText}" />
+                                <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="-0.1" Padding="10,4" Margin="0,0,4,0"
+                                           ToolTip="ถอยจุดเริ่ม 0.1 วินาที" AutomationProperties.Name="ถอยจุดเริ่ม 0.1 วินาที"
+                                           Command="{Binding NudgeStartCommand}" CommandParameter="-" IsEnabled="{Binding CanEdit}" />
+                                <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="+0.1" Padding="10,4" Margin="0,0,16,0"
+                                           ToolTip="เลื่อนจุดเริ่มไปข้างหน้า 0.1 วินาที" AutomationProperties.Name="เลื่อนจุดเริ่มไปข้างหน้า 0.1 วินาที"
+                                           Command="{Binding NudgeStartCommand}" CommandParameter="+" IsEnabled="{Binding CanEdit}" />
+                                <TextBlock Text="จุดสิ้นสุด" VerticalAlignment="Center" Margin="0,0,6,0" Style="{StaticResource SecondaryText}" />
+                                <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="-0.1" Padding="10,4" Margin="0,0,4,0"
+                                           ToolTip="ถอยจุดสิ้นสุด 0.1 วินาที" AutomationProperties.Name="ถอยจุดสิ้นสุด 0.1 วินาที"
+                                           Command="{Binding NudgeEndCommand}" CommandParameter="-" IsEnabled="{Binding CanEdit}" />
+                                <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="+0.1" Padding="10,4"
+                                           ToolTip="เลื่อนจุดสิ้นสุดไปข้างหน้า 0.1 วินาที" AutomationProperties.Name="เลื่อนจุดสิ้นสุดไปข้างหน้า 0.1 วินาที"
+                                           Command="{Binding NudgeEndCommand}" CommandParameter="+" IsEnabled="{Binding CanEdit}" />
                             </WrapPanel>
 
                             <Grid>
@@ -213,29 +232,6 @@
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
-
-                        <!-- Unified Visual Range Timeline -->
-                        <StackPanel Grid.Row="0" Margin="0,0,0,16">
-                            <Grid Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ui:TextBlock Text="ช่วงที่เลือกตัด" FontSize="14.5" FontWeight="SemiBold" />
-                                <ui:TextBlock Grid.Column="1" Text="ลากเส้นสีเขียว/ส้มเพื่อปรับช่วง" FontSize="11.5"
-                                              Foreground="{DynamicResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" />
-                            </Grid>
-                            <Border CornerRadius="8" Background="#0B0F17" BorderBrush="{StaticResource StudioBorderSubtleBrush}"
-                                    BorderThickness="1" ClipToBounds="True">
-                                <Grid x:Name="RangeTimelineHost" Height="56" Background="Transparent"
-                                      MouseLeftButtonDown="RangeTimelineHost_MouseLeftButtonDown"
-                                      MouseMove="RangeTimelineHost_MouseMove"
-                                      MouseLeftButtonUp="RangeTimelineHost_MouseLeftButtonUp"
-                                      SizeChanged="RangeTimelineHost_SizeChanged">
-                                    <Canvas x:Name="RangeTimelineCanvas" Height="56" IsHitTestVisible="False" />
-                                </Grid>
-                            </Border>
-                        </StackPanel>
 
                         <!-- Time Summary Cards (3 Columns) -->
                         <Grid Grid.Row="1" Margin="0,0,0,16">

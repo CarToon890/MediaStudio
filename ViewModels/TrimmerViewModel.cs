@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -42,6 +43,13 @@ public class TrimmerViewModel : ObservableObject
     private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _frameCts;
 
+    private IReadOnlyList<double> _waveformPeaks = Array.Empty<double>();
+    /// <summary>Loudness peaks for the timeline strip; empty while loading or when the video has no audio.</summary>
+    public IReadOnlyList<double> WaveformPeaks { get => _waveformPeaks; private set => SetProperty(ref _waveformPeaks, value); }
+
+    private IReadOnlyList<byte[]?> _filmstrip = Array.Empty<byte[]?>();
+    public IReadOnlyList<byte[]?> Filmstrip { get => _filmstrip; private set => SetProperty(ref _filmstrip, value); }
+
     private byte[]? _previewFrameBytes;
     public byte[]? PreviewFrameBytes
     {
@@ -66,6 +74,8 @@ public class TrimmerViewModel : ObservableObject
         SeekToEndCommand?.NotifyCanExecuteChanged();
         NudgeBackwardCommand?.NotifyCanExecuteChanged();
         NudgeForwardCommand?.NotifyCanExecuteChanged();
+        NudgeStartCommand?.NotifyCanExecuteChanged();
+        NudgeEndCommand?.NotifyCanExecuteChanged();
         SelectFileCommand?.NotifyCanExecuteChanged();
     }
 
@@ -173,6 +183,8 @@ public class TrimmerViewModel : ObservableObject
     public IRelayCommand SeekToEndCommand { get; }
     public IRelayCommand NudgeBackwardCommand { get; }
     public IRelayCommand NudgeForwardCommand { get; }
+    public IRelayCommand<string> NudgeStartCommand { get; }
+    public IRelayCommand<string> NudgeEndCommand { get; }
     public IRelayCommand SendToConverterCommand { get; }
     public IRelayCommand SendToAudioTrimmerCommand { get; }
 
@@ -194,8 +206,47 @@ public class TrimmerViewModel : ObservableObject
         SeekToEndCommand = new RelayCommand(() => RequestSeek?.Invoke(TimeSpan.FromSeconds(EndSeconds)), () => CanEdit);
         NudgeBackwardCommand = new RelayCommand(() => RequestSeek?.Invoke(TimeSpan.FromSeconds(Math.Max(0, CurrentPositionSeconds - 1))), () => CanEdit);
         NudgeForwardCommand = new RelayCommand(() => RequestSeek?.Invoke(TimeSpan.FromSeconds(Math.Min(TotalSeconds, CurrentPositionSeconds + 1))), () => CanEdit);
+        NudgeStartCommand = new RelayCommand<string>(d => NudgeHandle(start: true, Direction(d)), _ => CanEdit);
+        NudgeEndCommand = new RelayCommand<string>(d => NudgeHandle(start: false, Direction(d)), _ => CanEdit);
         SendToConverterCommand = new RelayCommand(() => Send(ToolDestination.Converter));
         SendToAudioTrimmerCommand = new RelayCommand(() => Send(ToolDestination.AudioTrimmer));
+    }
+
+    private static int Direction(string? text) => text is "-" or "-1" ? -1 : 1;
+
+    /// <summary>Moves the start or end by exactly 0.1 s (never past the other handle) and shows the frame there.</summary>
+    private void NudgeHandle(bool start, int direction)
+    {
+        if (!CanEdit) return;
+        var step = direction * TrimTimelineMath.NudgeSeconds;
+        if (start)
+        {
+            StartSeconds = TrimTimelineMath.ClampStart(TrimTimelineMath.Snap(StartSeconds + step), EndSeconds, TotalSeconds);
+            RequestSeek?.Invoke(TimeSpan.FromSeconds(StartSeconds));
+        }
+        else
+        {
+            EndSeconds = TrimTimelineMath.ClampEnd(TrimTimelineMath.Snap(EndSeconds + step), StartSeconds, TotalSeconds);
+            RequestSeek?.Invoke(TimeSpan.FromSeconds(EndSeconds));
+        }
+    }
+
+    // Frames and waveform for the strip. They are decoration: any failure leaves the strip plain and never blocks trimming.
+    private async Task LoadTimelineAssetsAsync(string filePath, double seconds, CancellationToken ct)
+    {
+        try
+        {
+            var peaksTask = _ffmpegService.ComputeWaveformPeaksAsync(filePath, 600, ct);
+            var framesTask = _ffmpegService.ExtractFilmstripAsync(filePath, seconds, 14, ct);
+            var peaks = await peaksTask;
+            var frames = await framesTask;
+            ct.ThrowIfCancellationRequested();
+            if (!string.Equals(SourceFilePath, filePath, StringComparison.OrdinalIgnoreCase)) return;
+            WaveformPeaks = peaks;
+            Filmstrip = frames;
+        }
+        catch (OperationCanceledException) { }
+        catch { }
     }
 
     private async Task SelectFileAsync()
@@ -225,6 +276,8 @@ public class TrimmerViewModel : ObservableObject
         _hasAnalyzedFile = false;
         IsPlaying = false;
         PreviewFrameBytes = null;
+        WaveformPeaks = Array.Empty<double>();
+        Filmstrip = Array.Empty<byte[]?>();
         SourceFilePath = string.Empty;
         TotalDuration = TimeSpan.Zero;
         TotalSeconds = StartSeconds = EndSeconds = CurrentPositionSeconds = 0;
@@ -255,6 +308,9 @@ public class TrimmerViewModel : ObservableObject
             _workspace.Register(filePath, "ไฟล์นำเข้า");
             StatusText = $"โหลดไฟล์สำเร็จ: ความยาวทั้งหมด {duration:hh\\:mm\\:ss}";
             RequestSeek?.Invoke(TimeSpan.Zero);
+            // The page is usable now; the strip fills in behind it. The work lease is held until the strip is done.
+            IsLoading = false;
+            await LoadTimelineAssetsAsync(filePath, duration.TotalSeconds, load.Token);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)

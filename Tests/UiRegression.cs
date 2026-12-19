@@ -131,6 +131,12 @@ internal static class UiRegression
                             await Flush();
                             Capture(window, Path.Combine(capture, size.Name + "-" + page + "-content.png"), size.Scale, size.Width, size.Height);
                             CheckHorizontalBounds(window);
+                            if (page == "Trimmer")
+                            {
+                                var strip = Descendants(window).OfType<MediaStudio.Views.TrimTimeline>().FirstOrDefault(x => x.IsVisible);
+                                Check(strip != null && strip.ActualWidth > 120 && strip.ActualHeight >= 60 && strip.Duration > 0 && strip.Thumbnails?.Count == 14 && strip.Peaks?.Count > 0,
+                                    $"Trim timeline shows frames and waveform at {size.Name}");
+                            }
                             if (page is "Downloader" or "Converter")
                             {
                                 var queue = Descendants(window).OfType<ListBox>().First(x => x.IsVisible && x.Items.Count == 50);

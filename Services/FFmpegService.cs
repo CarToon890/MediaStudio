@@ -596,33 +596,103 @@ public class FFmpegService : IDisposable
             }
 
             var duration = await GetDurationAsync(inputFilePath, ct);
-            var totalSamples = new FileInfo(tempPath).Length / 2;
-            var samplesPerPeak = Math.Max(1L, totalSamples / Math.Max(1, peakCount));
-            var peaks = new List<double>(peakCount);
-            await using var stream = new FileStream(tempPath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
-            var buffer = new byte[65536];
-            long inBucket = 0;
-            var maximum = 0;
-            int read;
-            while ((read = await stream.ReadAsync(buffer, ct)) > 0)
-            {
-                for (var i = 0; i + 1 < read; i += 2)
-                {
-                    var value = Math.Abs((int)BitConverter.ToInt16(buffer, i));
-                    if (value > maximum) maximum = value;
-                    inBucket++;
-                    if (inBucket < samplesPerPeak) continue;
-                    peaks.Add(maximum / 32768d);
-                    inBucket = 0;
-                    maximum = 0;
-                }
-            }
-            if (inBucket > 0) peaks.Add(maximum / 32768d);
+            var peaks = await ReadPeaksAsync(tempPath, peakCount, ct);
             return new AudioWaveformResult { Success = true, Duration = duration, Peaks = peaks, PreviewPath = previewPath };
         }
         catch (OperationCanceledException) { if (File.Exists(previewPath)) File.Delete(previewPath); throw; }
         catch (Exception ex) { if (File.Exists(previewPath)) File.Delete(previewPath); return new AudioWaveformResult { ErrorMessage = ex.Message }; }
         finally { if (File.Exists(tempPath)) File.Delete(tempPath); }
+    }
+
+    // Reduces 16-bit mono PCM to at most ~peakCount loudness peaks (0..1).
+    private static async Task<List<double>> ReadPeaksAsync(string pcmPath, int peakCount, CancellationToken ct)
+    {
+        var totalSamples = new FileInfo(pcmPath).Length / 2;
+        var samplesPerPeak = Math.Max(1L, totalSamples / Math.Max(1, peakCount));
+        var peaks = new List<double>(peakCount);
+        await using var stream = new FileStream(pcmPath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
+        var buffer = new byte[65536];
+        long inBucket = 0;
+        var maximum = 0;
+        int read;
+        while ((read = await stream.ReadAsync(buffer, ct)) > 0)
+        {
+            for (var i = 0; i + 1 < read; i += 2)
+            {
+                var value = Math.Abs((int)BitConverter.ToInt16(buffer, i));
+                if (value > maximum) maximum = value;
+                inBucket++;
+                if (inBucket < samplesPerPeak) continue;
+                peaks.Add(maximum / 32768d);
+                inBucket = 0;
+                maximum = 0;
+            }
+        }
+        if (inBucket > 0) peaks.Add(maximum / 32768d);
+        return peaks;
+    }
+
+    /// <summary>Loudness peaks of the first audio track for the video trimmer's timeline. Empty when there is no audio; never throws except on cancellation.</summary>
+    public virtual async Task<IReadOnlyList<double>> ComputeWaveformPeaksAsync(string inputFilePath, int peakCount = 600, CancellationToken ct = default)
+    {
+        if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath)) return Array.Empty<double>();
+        using var analysis = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token, _dependencyService.Operations.ShutdownToken);
+        var tempPath = Path.Combine(Path.GetTempPath(), $"mediastudio-timeline-{Guid.NewGuid():N}.pcm");
+        try
+        {
+            var result = await Cli.Wrap(_dependencyService.FFmpegPath)
+                .WithArguments(new[] { "-hide_banner", "-loglevel", "error", "-y", "-i", inputFilePath, "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", tempPath })
+                .WithValidation(CommandResultValidation.None)
+                .ExecuteAsync(analysis.Token);
+            if (result.ExitCode != 0 || !File.Exists(tempPath) || new FileInfo(tempPath).Length < 2) return Array.Empty<double>();
+            return await ReadPeaksAsync(tempPath, peakCount, analysis.Token);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { return Array.Empty<double>(); }
+        finally { try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { } }
+    }
+
+    /// <summary>Small JPEG frames spread evenly over the clip for the timeline strip. Entries are null where a frame could not be read.</summary>
+    public virtual async Task<IReadOnlyList<byte[]?>> ExtractFilmstripAsync(string inputFilePath, double durationSeconds, int count = 14, CancellationToken ct = default)
+    {
+        if (count < 1 || durationSeconds <= 0 || !File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath)) return Array.Empty<byte[]?>();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token, _dependencyService.Operations.ShutdownToken);
+        var frames = new byte[]?[count];
+        using var gate = new SemaphoreSlim(3);
+        await Task.WhenAll(Enumerable.Range(0, count).Select(async i =>
+        {
+            await gate.WaitAsync(linked.Token);
+            try
+            {
+                var at = durationSeconds * (i + 0.5) / count;
+                const string filter = "scale=-2:72:flags=fast_bilinear,format=yuvj420p";
+                frames[i] = await ExtractFrameAsync(inputFilePath, at, filter, linked.Token)
+                    // Seeking past the last decodable frame yields nothing: step back and try once more.
+                    ?? (at > 0.3 ? await ExtractFrameAsync(inputFilePath, at - 0.3, filter, linked.Token) : null);
+            }
+            finally { gate.Release(); }
+        }));
+        return frames;
+    }
+
+    private async Task<byte[]?> ExtractFrameAsync(string inputFilePath, double seconds, string filter, CancellationToken ct)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
+            using var output = new MemoryStream();
+            var result = await Cli.Wrap(_dependencyService.FFmpegPath)
+                .WithArguments(new[] { "-hide_banner", "-loglevel", "error", "-ss", Seconds(Math.Max(0, seconds)), "-i", inputFilePath,
+                    "-frames:v", "1", "-vf", filter, "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "6", "-" })
+                .WithStandardOutputPipe(PipeTarget.ToStream(output))
+                .WithValidation(CommandResultValidation.None)
+                .ExecuteAsync(linked.Token);
+            return result.ExitCode == 0 && output.Length > 0 ? output.ToArray() : null;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null; }
+        catch (OperationCanceledException) { throw; }
+        catch { return null; }
     }
 
     public const double FadeSeconds = 0.02;

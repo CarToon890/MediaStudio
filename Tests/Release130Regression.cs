@@ -105,6 +105,58 @@ public static class Release130Regression
         Console.WriteLine("PASS: clipboard video link offer (host filter, once per link, off switch)");
     }
 
+    public static async Task RunTrimTimelineAsync(string root, string ffmpegPath, DependencyService dependency, string videoWithAudio, string videoWithoutAudio)
+    {
+        // geometry: time <-> pixel round trip, handle hit testing, limits
+        const double total = 100, width = 1028; // track = 1000 px, handles 14 px each side
+        Check(Math.Abs(TrimTimelineMath.TimeToX(0, total, width) - 14) < 1e-9 && Math.Abs(TrimTimelineMath.TimeToX(total, total, width) - 1014) < 1e-9, "Track starts and ends inside the handle margins");
+        foreach (var t in new[] { 0d, 12.34, 50, 99.9, 100 })
+            Check(Math.Abs(TrimTimelineMath.XToTime(TrimTimelineMath.TimeToX(t, total, width), total, width) - t) < 1e-6, "Time/pixel round trip " + t);
+        Check(TrimTimelineMath.XToTime(-50, total, width) == 0 && TrimTimelineMath.XToTime(5000, total, width) == total, "Dragging past the ends clamps");
+        var sx = TrimTimelineMath.TimeToX(20, total, width); var ex = TrimTimelineMath.TimeToX(60, total, width);
+        Check(TrimTimelineMath.HitTest(sx - 7, 20, 60, total, width) == TrimTimelineMath.Part.Start, "Left handle is grabbed left of the start");
+        Check(TrimTimelineMath.HitTest(ex + 7, 20, 60, total, width) == TrimTimelineMath.Part.End, "Right handle is grabbed right of the end");
+        Check(TrimTimelineMath.HitTest((sx + ex) / 2, 20, 60, total, width) == TrimTimelineMath.Part.Body, "The middle moves the playhead");
+        Check(TrimTimelineMath.ClampStart(99, 60, total) == 59.9 && TrimTimelineMath.ClampStart(-5, 60, total) == 0, "Start cannot pass the end or go below zero");
+        Check(Math.Abs(TrimTimelineMath.ClampEnd(1, 20, total) - 20.1) < 1e-9 && TrimTimelineMath.ClampEnd(500, 20, total) == total, "End cannot pass the start or the clip length");
+        var drift = 0d; for (var i = 0; i < 30; i++) drift = TrimTimelineMath.Snap(drift + 0.1);
+        Check(Math.Abs(drift - 3.0) < 1e-9, "Thirty 0.1 s nudges land exactly on 3.0 s");
+        Check(Math.Abs(TrimTimelineMath.HitTest(0, 0, 0.1, 0.1, width) == TrimTimelineMath.Part.Start ? 0 : 0) == 0, "Degenerate range does not throw");
+
+        // real frames and waveform from ffmpeg
+        var ffmpeg = new FFmpegService(dependency);
+        var duration = (await ffmpeg.GetDurationAsync(videoWithAudio)).TotalSeconds;
+        var frames = await ffmpeg.ExtractFilmstripAsync(videoWithAudio, duration, 6);
+        Check(frames.Count == 6 && frames.All(f => f is { Length: > 100 } && f[0] == 0xFF && f[1] == 0xD8), "Filmstrip returns one JPEG per slot");
+        var peaks = await ffmpeg.ComputeWaveformPeaksAsync(videoWithAudio, 100);
+        Check(peaks.Count > 10 && peaks.Max() > 0.01 && peaks.All(p => p is >= 0 and <= 1), "Waveform peaks are normalised and not silent");
+        Check((await ffmpeg.ComputeWaveformPeaksAsync(videoWithoutAudio, 100)).Count == 0, "A video without audio gives an empty waveform, not an error");
+        Check((await ffmpeg.ExtractFilmstripAsync(Path.Combine(root, "missing.mp4"), 5, 4)).Count == 0, "A missing file gives no frames");
+
+        // view model: loading fills the strip; nudges move the handles by 0.1 s and never cross
+        var work = Path.Combine(root, "timeline");
+        Directory.CreateDirectory(work);
+        var vm = new MediaStudio.ViewModels.TrimmerViewModel(ffmpeg, new SettingsService(Path.Combine(work, "s")), dependency, new MediaWorkspace(Path.Combine(work, "w.json")));
+        await vm.LoadFileAsync(videoWithAudio);
+        Check(vm.HasLoadedFile && vm.Filmstrip.Count == 14 && vm.WaveformPeaks.Count > 10, $"Loading fills the timeline strip ({vm.Filmstrip.Count} frames, {vm.WaveformPeaks.Count} peaks)");
+        vm.StartSeconds = 0.2; vm.EndSeconds = Math.Min(vm.TotalSeconds, 0.5);
+        var seeks = new List<double>(); vm.RequestSeek += t => seeks.Add(t.TotalSeconds);
+        vm.NudgeStartCommand.Execute("+");
+        Check(Math.Abs(vm.StartSeconds - 0.3) < 1e-9 && Math.Abs(seeks[^1] - 0.3) < 1e-9, "Start +0.1 s moves the handle and shows that frame");
+        vm.NudgeStartCommand.Execute("-"); vm.NudgeStartCommand.Execute("-");
+        Check(Math.Abs(vm.StartSeconds - 0.1) < 1e-9, "Start -0.1 s twice");
+        vm.EndSeconds = 0.3;
+        vm.NudgeStartCommand.Execute("+"); vm.NudgeStartCommand.Execute("+"); vm.NudgeStartCommand.Execute("+");
+        Check(vm.StartSeconds <= vm.EndSeconds - 0.0999, $"The start handle cannot cross the end ({vm.StartSeconds} vs {vm.EndSeconds})");
+        vm.NudgeEndCommand.Execute("-"); vm.NudgeEndCommand.Execute("-"); vm.NudgeEndCommand.Execute("-");
+        Check(vm.EndSeconds >= vm.StartSeconds + 0.0999, "The end handle cannot cross the start");
+        vm.EndSeconds = vm.TotalSeconds; vm.NudgeEndCommand.Execute("+");
+        Check(vm.EndSeconds <= vm.TotalSeconds + 1e-9, "The end handle stops at the end of the clip");
+        await vm.LoadFileAsync(videoWithoutAudio);
+        Check(vm.HasLoadedFile && vm.WaveformPeaks.Count == 0 && vm.Filmstrip.Count == 14, "A silent video still gets frames, just no waveform");
+        Console.WriteLine("PASS: iPhone-style trim timeline (geometry, filmstrip, waveform, ±0.1 s nudge limits)");
+    }
+
     public static async Task RunHistoryAsync(string root)
     {
         var dir = Path.Combine(root, "dl-history");
