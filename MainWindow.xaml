@@ -189,10 +189,6 @@
 
                         <Border Height="1" Background="{DynamicResource StudioBorderSubtleBrush}" Margin="6,0,6,12" />
 
-                        <TextBlock Text="ไฟล์ของฉัน" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                   Margin="10,0,0,8"
-                                   Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
 
                         <!-- Files: library and download history -->
                         <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
