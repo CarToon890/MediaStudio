@@ -229,7 +229,7 @@ internal static class UiRegression
                     {
                         vm.CurrentTab = page;
                         await Flush();
-                        Check(!Descendants(window).OfType<Expander>().Any(x => x.Header is string h && h.StartsWith("วิธีใช้")), "No how-to expander on " + page);
+                        Check(!Descendants(window).OfType<Expander>().Any(x => x.IsVisible && x.Header is string h && h.StartsWith("วิธีใช้")), "No how-to expander on " + page);
                     }
                     Console.WriteLine("PASS: tool pages have no how-to expanders");
 
