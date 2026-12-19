@@ -25,6 +25,7 @@
         <!-- Settings Cards List -->
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel>
+                <TextBlock Text="ทั่วไป" Style="{StaticResource SectionTitle}" Margin="0,0,0,10" AutomationProperties.HeadingLevel="Level2" />
                 <!-- 1. Output Folder -->
                 <Border Style="{StaticResource Surface}">
                     <StackPanel>
@@ -38,6 +39,7 @@
                     </StackPanel>
                 </Border>
 
+                <TextBlock Text="การแสดงผล" Style="{StaticResource SectionTitle}" Margin="0,14,0,10" AutomationProperties.HeadingLevel="Level2" />
                 <!-- Appearance -->
                 <Border Style="{StaticResource Surface}">
                     <Grid>
@@ -56,33 +58,7 @@
                     </Grid>
                 </Border>
 
-                <!-- 2. Hardware Acceleration Card -->
-                <Border Style="{StaticResource Surface}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="{DynamicResource StudioEmeraldTintBrush}" Margin="0,0,14,0" VerticalAlignment="Top">
-                            <ui:SymbolIcon Symbol="DeveloperBoard24" FontSize="18" Foreground="{DynamicResource StudioEmeraldBrush}" />
-                        </Border>
-
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                            <ui:TextBlock TextWrapping="Wrap" Text="ใช้การ์ดจอช่วยประมวลผล (NVIDIA NVENC)" FontSize="15" FontWeight="SemiBold" />
-                            <ui:TextBlock TextWrapping="Wrap" Text="ใช้การ์ดจอ NVIDIA ที่รองรับเพื่อเร่งการแปลงวิดีโอ หากใช้งานไม่ได้ระบบจะเปลี่ยนไปใช้ CPU"
-                                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,0" />
-                            <TextBlock Text="{Binding GpuStatus}" Style="{StaticResource SecondaryText}" Margin="0,8,0,10" AutomationProperties.LiveSetting="Polite" />
-                            <ui:Button Content="ตรวจสอบ GPU" Icon="{ui:SymbolIcon Symbol=Search20}" CornerRadius="8"
-                                       Command="{Binding CheckGpuCommand}" HorizontalAlignment="Left" MinHeight="36"
-                                       FocusVisualStyle="{StaticResource KeyboardFocus}" />
-                        </StackPanel>
-
-                        <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding EnableHardwareAcceleration}" OnContent="เปิด" OffContent="ปิด" VerticalAlignment="Center" />
-                    </Grid>
-                </Border>
-
+                <TextBlock Text="การดาวน์โหลด" Style="{StaticResource SectionTitle}" Margin="0,14,0,10" AutomationProperties.HeadingLevel="Level2" />
                 <!-- yt-dlp automatic update -->
                 <Border Style="{StaticResource Surface}">
                     <Grid>
@@ -119,6 +95,34 @@
                     </Grid>
                 </Border>
 
+                <TextBlock Text="เครื่องมือ" Style="{StaticResource SectionTitle}" Margin="0,14,0,10" AutomationProperties.HeadingLevel="Level2" />
+                <!-- 2. Hardware Acceleration Card -->
+                <Border Style="{StaticResource Surface}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="{DynamicResource StudioEmeraldTintBrush}" Margin="0,0,14,0" VerticalAlignment="Top">
+                            <ui:SymbolIcon Symbol="DeveloperBoard24" FontSize="18" Foreground="{DynamicResource StudioEmeraldBrush}" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <ui:TextBlock TextWrapping="Wrap" Text="ใช้การ์ดจอช่วยประมวลผล (NVIDIA NVENC)" FontSize="15" FontWeight="SemiBold" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="ใช้การ์ดจอ NVIDIA ที่รองรับเพื่อเร่งการแปลงวิดีโอ หากใช้งานไม่ได้ระบบจะเปลี่ยนไปใช้ CPU"
+                                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,0" />
+                            <TextBlock Text="{Binding GpuStatus}" Style="{StaticResource SecondaryText}" Margin="0,8,0,10" AutomationProperties.LiveSetting="Polite" />
+                            <ui:Button Content="ตรวจสอบ GPU" Icon="{ui:SymbolIcon Symbol=Search20}" CornerRadius="8"
+                                       Command="{Binding CheckGpuCommand}" HorizontalAlignment="Left" MinHeight="36"
+                                       FocusVisualStyle="{StaticResource KeyboardFocus}" />
+                        </StackPanel>
+
+                        <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding EnableHardwareAcceleration}" OnContent="เปิด" OffContent="ปิด" VerticalAlignment="Center" />
+                    </Grid>
+                </Border>
+
                 <!-- 3. Engine Status Card -->
                 <Border Style="{StaticResource Surface}">
                     <Grid>
@@ -145,6 +149,7 @@
                     </Grid>
                 </Border>
 
+                <TextBlock Text="เกี่ยวกับและอัปเดต" Style="{StaticResource SectionTitle}" Margin="0,14,0,10" AutomationProperties.HeadingLevel="Level2" />
                 <!-- 4. Application Update Card -->
                 <Border Style="{StaticResource Surface}">
                     <Grid>
