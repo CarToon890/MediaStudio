@@ -47,6 +47,15 @@
                                   MinWidth="160" HorizontalAlignment="Left" AutomationProperties.Name="รูปแบบผลลัพธ์" />
                     </StackPanel>
 
+                    <WrapPanel Margin="0,10,0,0">
+                        <TextBlock Text="ทางลัดส่งแชต:" VerticalAlignment="Center" Margin="0,0,10,0" Style="{StaticResource SecondaryText}" />
+                        <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}" Margin="0,0,8,0"
+                                   Content="{Binding DiscordPresetLabel}" Command="{Binding ApplyUploadLimitCommand}" CommandParameter="{Binding DiscordLimit}"
+                                   AutomationProperties.Name="บีบอัดให้ไม่เกินขนาดอัปโหลดของ Discord" />
+                        <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                   Content="{Binding LinePresetLabel}" Command="{Binding ApplyUploadLimitCommand}" CommandParameter="{Binding LineLimit}"
+                                   AutomationProperties.Name="บีบอัดให้ไม่เกินขนาดที่ตั้งไว้สำหรับ LINE" />
+                    </WrapPanel>
                     <CheckBox Content="บีบอัดวิดีโอ (MP4 / MKV)" IsChecked="{Binding IsCompressEnabled}" IsEnabled="{Binding CanCompressVideo}" Margin="0,10,0,0" />
                     <Border Style="{StaticResource SubtleSurface}" Padding="14,10" Margin="0,10,0,0"
                             Visibility="{Binding IsCompressEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
@@ -54,7 +63,7 @@
                             <TextBlock Text="{Binding TargetSizeMb, StringFormat='ขนาดเป้าหมาย {0} MB'}" FontWeight="SemiBold" Foreground="{StaticResource StudioVioletBrush}" />
                             <Slider Minimum="5" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding TargetSizeMb}"
                                     AutomationProperties.Name="ขนาดเป้าหมายเป็นเมกะไบต์" Margin="0,4" />
-                            <TextBlock Text="ขนาดเป็นค่าประมาณ คุณภาพอาจลดลงเมื่อเลือกไฟล์เล็ก" Style="{StaticResource SecondaryText}" />
+                            <TextBlock Text="ไฟล์จะไม่เกินขนาดเป้าหมาย แต่คุณภาพอาจลดลงเมื่อเลือกไฟล์เล็ก" Style="{StaticResource SecondaryText}" />
                         </StackPanel>
                     </Border>
 

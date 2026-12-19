@@ -31,6 +31,22 @@ public static class Release130Regression
         Console.WriteLine("PASS: unusable output folder falls back to Downloads with a notice");
     }
 
+    public static void RunUploadPresets(string root, FFmpegService ffmpeg, DependencyService dependency)
+    {
+        var data = Path.Combine(root, "presets");
+        Directory.CreateDirectory(data);
+        var vm = new MediaStudio.ViewModels.ConverterViewModel(ffmpeg, new SettingsService(data), dependency, new MediaWorkspace(Path.Combine(data, "w.json")));
+        vm.SelectedTargetFormat = "MP3";
+        Check(vm.ApplyUploadLimitCommand.CanExecute(vm.DiscordLimit), "Preset command is available");
+        vm.ApplyUploadLimitCommand.Execute(vm.DiscordLimit);
+        Check(vm.SelectedTargetFormat == "MP4" && vm.IsCompressEnabled && vm.TargetSizeMb == UploadLimit.Discord.Megabytes && vm.TargetSizeMb == 20, "Discord preset selects MP4 + compression at 20 MB");
+        vm.ApplyUploadLimitCommand.Execute(vm.LineLimit);
+        Check(vm.TargetSizeMb == UploadLimit.Line.Megabytes && vm.IsCompressEnabled, "LINE preset sets its limit");
+        Check(vm.DiscordPresetLabel.Contains("20") && vm.LinePresetLabel.Contains("100"), "Buttons show the number they use");
+        Check(UploadLimit.Discord.Megabytes is >= 5 and <= 100 && UploadLimit.Line.Megabytes is >= 5 and <= 100, "Presets stay inside the slider range");
+        Console.WriteLine("PASS: Discord/LINE presets configure size-targeted compression");
+    }
+
     public static async Task RunFadeAsync(string root, string ffmpegPath, DependencyService dependency)
     {
         var work = Path.Combine(root, "fade");
