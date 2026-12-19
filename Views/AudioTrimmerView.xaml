@@ -143,6 +143,9 @@
                         </WrapPanel>
                     </Border>
 
+                    <CheckBox Content="เฟดเสียงหัวและท้าย 20 มิลลิวินาที (ลดเสียงคลิกตรงรอยตัด)" IsChecked="{Binding FadeEdges}"
+                              IsEnabled="{Binding HasLoadedFile}" Margin="0,0,0,14" />
+
                     <!-- Destination & Transport Bar -->
                     <views:OutputLocationView DataContext="{Binding DataContext.OutputLocation, RelativeSource={RelativeSource AncestorType=Window}}" />
                     <WrapPanel>

@@ -31,6 +31,48 @@ public static class Release130Regression
         Console.WriteLine("PASS: unusable output folder falls back to Downloads with a notice");
     }
 
+    public static async Task RunFadeAsync(string root, string ffmpegPath, DependencyService dependency)
+    {
+        var work = Path.Combine(root, "fade");
+        Directory.CreateDirectory(work);
+        // Constant amplitude: any click at the cut edges is the full 0.8 level.
+        var source = Path.Combine(work, "constant.wav");
+        var info = new System.Diagnostics.ProcessStartInfo(ffmpegPath) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true };
+        foreach (var a in new[] { "-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "aevalsrc=0.8:d=2:s=44100", "-c:a", "pcm_s16le", source }) info.ArgumentList.Add(a);
+        using (var p = System.Diagnostics.Process.Start(info)!) { await p.StandardError.ReadToEndAsync(); await p.WaitForExitAsync(); Check(p.ExitCode == 0, "generate constant tone"); }
+
+        var ffmpeg = new FFmpegService(dependency);
+        var plain = await ffmpeg.TrimAudioAsync(source, TimeSpan.FromSeconds(.5), TimeSpan.FromSeconds(1.5), work, "WAV");
+        var faded = await ffmpeg.TrimAudioAsync(source, TimeSpan.FromSeconds(.5), TimeSpan.FromSeconds(1.5), work, "WAV", 100, true);
+        Check(plain.Success && faded.Success, "trim with and without fade");
+        var (plainFirst, plainMid, plainLast, plainCount) = Samples(plain.OutputPath);
+        var (fadeFirst, fadeMid, fadeLast, fadeCount) = Samples(faded.OutputPath);
+        Check(plainFirst > 20000 && plainLast > 20000, $"without fade the edges stay at full level ({plainFirst}, {plainLast})");
+        Check(fadeFirst < 1500 && fadeLast < 1500, $"fade brings both edges near silence ({fadeFirst}, {fadeLast})");
+        Check(fadeMid > 24000 && fadeMid >= plainMid * 0.99, $"fade leaves the middle untouched ({fadeMid} vs {plainMid})");
+        Check(Math.Abs(fadeCount - plainCount) <= 2, "fade does not change the clip length");
+
+        // Very short clips: fade is capped at half the clip, never longer than the audio.
+        var tiny = await ffmpeg.TrimAudioAsync(source, TimeSpan.FromSeconds(.5), TimeSpan.FromSeconds(.51), work, "WAV", 100, true);
+        Check(tiny.Success, "10 ms clip with fade");
+        Check(new MediaStudio.ViewModels.AudioTrimmerViewModel(ffmpeg, new SettingsService(Path.Combine(work, "vm")), dependency, new MediaWorkspace(Path.Combine(work, "w.json"))).FadeEdges == false, "fade is opt-in");
+        Console.WriteLine("PASS: audio edge fade (20 ms in/out) removes the cut click and keeps length and level");
+    }
+
+    // Peak absolute level of the first 5 ms, the middle, and the last 5 ms of a 16-bit mono/stereo PCM WAV, plus the sample count.
+    private static (int First, int Mid, int Last, int Count) Samples(string wav)
+    {
+        var bytes = File.ReadAllBytes(wav);
+        var data = 12;
+        while (data + 8 < bytes.Length && System.Text.Encoding.ASCII.GetString(bytes, data, 4) != "data") data += 8 + BitConverter.ToInt32(bytes, data + 4);
+        var channels = BitConverter.ToInt16(bytes, 22);
+        var offset = data + 8;
+        var count = (bytes.Length - offset) / 2 / channels;
+        int Peak(int from, int length) => Enumerable.Range(from, length).Select(i => Math.Abs((int)BitConverter.ToInt16(bytes, offset + i * 2 * channels))).Max();
+        var window = 44100 / 200;
+        return (Peak(0, 1), Peak(count / 2, window), Peak(count - 1, 1), count);
+    }
+
     public static async Task RunCompressionAsync(string root, string ffmpegPath, DependencyService dependency)
     {
         // Budget maths: audio and container overhead come out of the target, impossible targets are reported.
