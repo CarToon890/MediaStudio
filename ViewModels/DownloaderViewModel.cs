@@ -128,8 +128,12 @@ public class DownloaderViewModel : ObservableObject
     public IRelayCommand<DownloadItem> SendToVideoTrimmerCommand { get; }
     public IRelayCommand<DownloadItem> SendToAudioTrimmerCommand { get; }
 
-    public DownloaderViewModel(YtDlpService ytDlpService, SettingsService settingsService, DependencyService dependencyService, MediaWorkspace workspace)
+    private readonly IConfirmationService? _confirmation;
+
+    public DownloaderViewModel(YtDlpService ytDlpService, SettingsService settingsService, DependencyService dependencyService, MediaWorkspace workspace,
+        IConfirmationService? confirmation = null)
     {
+        _confirmation = confirmation;
         _ytDlpService = ytDlpService;
         _settingsService = settingsService;
         _dependencyService = dependencyService;
@@ -273,15 +277,48 @@ public class DownloaderViewModel : ObservableObject
 
         DownloadQueue.Insert(0, downloadItem);
         OnPropertyChanged(nameof(ActiveDownloadsCount));
+        IDisposable? retryLease = null;
         try
         {
             Directory.CreateDirectory(outputFolder);
             var result = await _ytDlpService.DownloadAsync(downloadItem, outputFolder, cts.Token);
+            if (!result.Success && downloadItem.Status == TaskState.Failed && !cts.IsCancellationRequested)
+            {
+                operation.Dispose(); // replacing yt-dlp needs exclusive access, so release this job's lease first
+                if (await OfferYtDlpUpdateAsync(downloadItem) && _dependencyService.Operations.TryBeginWork(out retryLease))
+                    result = await _ytDlpService.DownloadAsync(downloadItem, outputFolder, cts.Token);
+            }
             if (result.Success) _workspace.Register(result.OutputPath, "Downloader", mediaDurationSeconds);
         }
         catch (OperationCanceledException) { downloadItem.Status = TaskState.Cancelled; downloadItem.StatusMessage = "ยกเลิกแล้ว"; }
         catch { downloadItem.Status = TaskState.Failed; downloadItem.StatusMessage = "ดาวน์โหลดไม่ได้ ตรวจสอบโฟลเดอร์บันทึกและลองใหม่"; }
-        finally { downloadItem.Cts = null; cts.Dispose(); OnPropertyChanged(nameof(ActiveDownloadsCount)); }
+        finally { retryLease?.Dispose(); downloadItem.Cts = null; cts.Dispose(); OnPropertyChanged(nameof(ActiveDownloadsCount)); }
+    }
+
+    // A failed download is often an outdated yt-dlp (sites change). Only ask when a newer one actually exists.
+    private async Task<bool> OfferYtDlpUpdateAsync(DownloadItem item)
+    {
+        try
+        {
+            var update = await _dependencyService.CheckYtDlpUpdateAsync();
+            if (update is null || !update.IsNewer) return false;
+            if (_confirmation is null || !_confirmation.ConfirmYtDlpUpdate(update.Current, update.Latest))
+            {
+                item.StatusMessage += " • มี yt-dlp รุ่นใหม่ " + update.Latest + " ลองอัปเดตแล้วโหลดใหม่ได้";
+                return false;
+            }
+            item.StatusMessage = "กำลังอัปเดต yt-dlp...";
+            if (!await _dependencyService.InstallYtDlpUpdateAsync(update))
+            {
+                item.StatusMessage = "อัปเดต yt-dlp ไม่ได้ในตอนนี้ (มีงานอื่นกำลังทำอยู่) ลองใหม่ภายหลัง";
+                return false;
+            }
+            item.Progress = 0;
+            item.Status = TaskState.Queued;
+            item.StatusMessage = $"อัปเดต yt-dlp เป็น {update.Latest} แล้ว กำลังลองใหม่...";
+            return true;
+        }
+        catch (Exception) { return false; }
     }
 
     private void PlayItem(DownloadItem? item)

@@ -65,6 +65,24 @@
                     </Grid>
                 </Border>
 
+                <!-- yt-dlp automatic update -->
+                <Border Style="{StaticResource Surface}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <ui:TextBlock TextWrapping="Wrap" Text="อัปเดต yt-dlp อัตโนมัติ" FontSize="15" FontWeight="SemiBold" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="ตรวจรุ่นใหม่ของ yt-dlp เงียบๆ ตอนเปิดโปรแกรม แล้วดาวน์โหลดจาก GitHub ตรวจ SHA-256 ก่อนสลับไฟล์ และเก็บในโฟลเดอร์ผู้ใช้ (ไม่ต้องใช้สิทธิ์ผู้ดูแล) หากปิดไว้ โปรแกรมยังเสนออัปเดตให้เมื่อดาวน์โหลดไม่สำเร็จ"
+                                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding AutoUpdateYtDlp}" OnContent="เปิด" OffContent="ปิด" VerticalAlignment="Center"
+                                         AutomationProperties.Name="อัปเดต yt-dlp อัตโนมัติ" />
+                    </Grid>
+                </Border>
+
                 <!-- 3. Engine Status Card -->
                 <Border Style="{StaticResource Surface}">
                     <Grid>

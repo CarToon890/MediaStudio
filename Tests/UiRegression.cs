@@ -29,7 +29,7 @@ internal static class UiRegression
                 {
                     var data = Directory.CreateDirectory(Path.Combine(root, "ui-settings")).FullName;
                     var output = Directory.CreateDirectory(Path.Combine(data, "โฟลเดอร์ผลลัพธ์สำหรับตรวจชื่อยาวและการตัดบรรทัด")).FullName;
-                    File.WriteAllText(Path.Combine(data, "settings.json"), JsonSerializer.Serialize(new AppSettings { DownloadDirectory = output, HasSeenEnginePrompt = true, HasCompletedOnboarding = true, LastVisitedTab = "Home" }));
+                    File.WriteAllText(Path.Combine(data, "settings.json"), JsonSerializer.Serialize(new AppSettings { DownloadDirectory = output, AutoUpdateYtDlp = false, HasSeenEnginePrompt = true, HasCompletedOnboarding = true, LastVisitedTab = "Home" }));
                     var settings = new SettingsService(data);
                     var workspace = new MediaWorkspace(Path.Combine(data, "history.json"));
                     var gpuProbes = 0;

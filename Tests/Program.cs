@@ -91,6 +91,7 @@ try
     await Release130Regression.RunCompressionAsync(root, ffmpegPath, dependency);
     await Release130Regression.RunFadeAsync(root, ffmpegPath, dependency);
     Release130Regression.RunUploadPresets(root, ffmpeg, dependency);
+    await Release130Regression.RunYtDlpUpdateAsync(root);
     await TrimAccuracyRegression.RunAsync(root, ffmpegPath, dependency);
     TrimmerShortcutRegression.Run();
 

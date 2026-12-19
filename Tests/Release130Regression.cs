@@ -1,4 +1,10 @@
 using System.IO;
+using System.Net;
+using System.Net.Http;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using MediaStudio.Models;
 using MediaStudio.Services;
 
 // v1.3.0 regressions: unusable output folder at startup, shutdown cancellation, target-size compression.
@@ -45,6 +51,137 @@ public static class Release130Regression
         Check(vm.DiscordPresetLabel.Contains("20") && vm.LinePresetLabel.Contains("100"), "Buttons show the number they use");
         Check(UploadLimit.Discord.Megabytes is >= 5 and <= 100 && UploadLimit.Line.Megabytes is >= 5 and <= 100, "Presets stay inside the slider range");
         Console.WriteLine("PASS: Discord/LINE presets configure size-targeted compression");
+    }
+
+    // --- yt-dlp automatic update (fake GitHub; the "engine" is a tiny real executable copied from System32) ---
+    public static async Task RunYtDlpUpdateAsync(string root)
+    {
+        Check(DependencyService.IsNewerVersion("2026.12.01", "2026.11.30") && DependencyService.IsNewerVersion("2026.12.01.1", "2026.12.01")
+            && !DependencyService.IsNewerVersion("2026.12.01", "2026.12.01") && !DependencyService.IsNewerVersion("2025.01.01", "2026.01.01")
+            && DependencyService.IsNewerVersion("2026.1.1", "") && !DependencyService.IsNewerVersion("", "2026.1.1"), "Version comparison");
+
+        var work = Path.Combine(root, "ytdlp-update");
+        Directory.CreateDirectory(work);
+        var payload = Path.Combine(work, "payload.exe");
+        File.Copy(Path.Combine(Environment.SystemDirectory, "where.exe"), payload, true);
+        var bytes = File.ReadAllBytes(payload);
+        var goodHash = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+
+        // a) check + verified install into the per-user folder
+        var userDir = Path.Combine(work, "user-engines");
+        var handler = new GitHubHandler("2099.01.01", bytes, goodHash);
+        var dep = new FakeDependency(new HttpClient(handler), userDir) { Version = "2026.01.01" };
+        SetPaths(dep, Path.Combine(work, "old-yt-dlp.exe"), payload);
+        File.Copy(payload, dep.YtDlpPath, true);
+        var info = await dep.CheckYtDlpUpdateAsync();
+        Check(info is { IsNewer: true, Latest: "2099.01.01", Current: "2026.01.01" }, "Check reports the newer release");
+        Check(await dep.InstallYtDlpUpdateAsync(info!), "Verified update installs");
+        var installed = Path.Combine(userDir, "yt-dlp.exe");
+        Check(File.Exists(installed) && dep.YtDlpPath == installed && File.ReadAllBytes(installed).SequenceEqual(bytes), "Update lives in the user folder and is used");
+        Check(Directory.GetFileSystemEntries(userDir).Length == 1, "Staging and backup files are removed");
+        Check(File.Exists(Path.Combine(work, "old-yt-dlp.exe")), "The bundled engine is left untouched");
+        var restarted = new DependencyService(userEngineDirectory: userDir);
+        Check(restarted.YtDlpPath == installed, "A new launch prefers the updated yt-dlp");
+        dep.Version = "2099.01.01";
+        Check(!(await dep.CheckYtDlpUpdateAsync())!.IsNewer, "Up to date means no update");
+
+        // b) checksum mismatch: nothing is swapped in
+        var badDir = Path.Combine(work, "bad-engines");
+        var bad = new FakeDependency(new HttpClient(new GitHubHandler("2099.01.01", bytes, new string('0', 64))), badDir) { Version = "2026.01.01" };
+        SetPaths(bad, payload, payload);
+        var badInfo = await bad.CheckYtDlpUpdateAsync();
+        try { await bad.InstallYtDlpUpdateAsync(badInfo!); Check(false, "Mismatched checksum must fail"); }
+        catch (InvalidDataException) { }
+        Check(!File.Exists(Path.Combine(badDir, "yt-dlp.exe")) && Directory.GetFileSystemEntries(badDir).Length == 0, "Nothing installed or left behind after a checksum failure");
+        bad.Operations.TryBeginWork(out var running);
+        var okInfo = new YtDlpUpdateInfo("", "2099.01.01", badInfo!.Url, goodHash);
+        var busy = new FakeDependency(new HttpClient(new GitHubHandler("2099.01.01", bytes, goodHash)), Path.Combine(work, "busy-engines"));
+        busy.Operations.TryBeginWork(out var lease);
+        Check(!await busy.InstallYtDlpUpdateAsync(okInfo) && !File.Exists(Path.Combine(work, "busy-engines", "yt-dlp.exe")), "Update waits while a job is running");
+        lease.Dispose(); running.Dispose();
+        try { await dep.InstallYtDlpUpdateAsync(new YtDlpUpdateInfo("", "x", "https://evil.example/yt-dlp.exe", goodHash)); Check(false, "Foreign URL must be rejected"); }
+        catch (InvalidDataException) { }
+
+        // c) a failed download offers the update, installs it and retries once
+        var retryDir = Path.Combine(work, "retry-engines");
+        var retryDep = new FakeDependency(new HttpClient(new GitHubHandler("2099.01.01", bytes, goodHash)), retryDir) { Version = "2026.01.01" };
+        SetPaths(retryDep, payload, payload);
+        var settings = new SettingsService(Path.Combine(work, "retry-appdata"));
+        var ytdlp = new FailThenSucceed(retryDep, Path.Combine(work, "retry-out"));
+        var asked = 0;
+        var downloader = new MediaStudio.ViewModels.DownloaderViewModel(ytdlp, settings, retryDep, new MediaWorkspace(Path.Combine(work, "w.json")), new AskUpdate(() => { asked++; return true; }));
+        downloader.UrlInput = "https://example.test/video";
+        await downloader.FetchInfoCommand.ExecuteAsync(null);
+        downloader.OutputFileName = "clip";
+        await downloader.StartDownloadCommand.ExecuteAsync(null);
+        Check(asked == 1 && ytdlp.Calls == 2 && downloader.DownloadQueue[0].Status == TaskState.Completed, $"Failed download -> update -> retry succeeds (asked={asked}, calls={ytdlp.Calls}, status={downloader.DownloadQueue[0].Status})");
+        Check(File.Exists(Path.Combine(retryDir, "yt-dlp.exe")), "Retry used the freshly installed yt-dlp");
+
+        // declined: stays failed, one attempt only, the new version is mentioned
+        var declineDep = new FakeDependency(new HttpClient(new GitHubHandler("2099.01.01", bytes, goodHash)), Path.Combine(work, "decline-engines")) { Version = "2026.01.01" };
+        SetPaths(declineDep, payload, payload);
+        var declined = new FailThenSucceed(declineDep, Path.Combine(work, "decline-out"));
+        var dvm = new MediaStudio.ViewModels.DownloaderViewModel(declined, settings, declineDep, new MediaWorkspace(Path.Combine(work, "w2.json")), new AskUpdate(() => false));
+        dvm.UrlInput = "https://example.test/video";
+        await dvm.FetchInfoCommand.ExecuteAsync(null);
+        dvm.OutputFileName = "clip";
+        await dvm.StartDownloadCommand.ExecuteAsync(null);
+        Check(declined.Calls == 1 && dvm.DownloadQueue[0].Status == TaskState.Failed && dvm.DownloadQueue[0].StatusMessage.Contains("2099.01.01"), "Declining keeps the failure and mentions the new version");
+        Check(new AppSettings().AutoUpdateYtDlp, "Auto-update defaults to on");
+        Console.WriteLine("PASS: yt-dlp auto-update (checksum, per-user install, busy guard, failed-download offer and retry)");
+    }
+
+    private static void SetPaths(DependencyService dependency, string ytDlp, string ffmpeg)
+    {
+        typeof(DependencyService).GetProperty(nameof(DependencyService.YtDlpPath))!.SetValue(dependency, ytDlp);
+        typeof(DependencyService).GetProperty(nameof(DependencyService.FFmpegPath))!.SetValue(dependency, ffmpeg);
+    }
+
+    private sealed class FakeDependency(HttpClient client, string userDir) : DependencyService(client, userDir)
+    {
+        public string? Version { get; set; }
+        protected override string ValidationArgument => "/?";
+        protected override Task<string?> ReadYtDlpVersionAsync(string path, CancellationToken ct) => Task.FromResult(Version);
+    }
+
+    private sealed class AskUpdate(Func<bool> answer) : IConfirmationService
+    {
+        public bool ConfirmEngineDownload(bool isRefresh) => false;
+        public bool ConfirmApplicationUpdate(string currentVersion, string latestVersion) => false;
+        public bool ConfirmYtDlpUpdate(string currentVersion, string latestVersion) => answer();
+    }
+
+    private sealed class FailThenSucceed(DependencyService dependency, string folder) : YtDlpService(dependency)
+    {
+        public int Calls { get; private set; }
+        public override Task<MediaMetadata?> GetMediaInfoAsync(string url, CancellationToken ct = default) =>
+            Task.FromResult<MediaMetadata?>(new MediaMetadata { Title = "t", Duration = TimeSpan.FromSeconds(1) });
+        public override Task<MediaOperationResult> DownloadAsync(DownloadItem item, string outputFolder, CancellationToken ct = default)
+        {
+            if (++Calls == 1) { item.Status = TaskState.Failed; item.StatusMessage = "ดาวน์โหลดไม่สำเร็จ: fixture"; return Task.FromResult(MediaOperationResult.Failed(item.StatusMessage)); }
+            Directory.CreateDirectory(folder);
+            var file = Path.Combine(folder, "clip.mp4");
+            File.WriteAllText(file, "video");
+            item.Status = TaskState.Completed; item.OutputPath = file;
+            return Task.FromResult(MediaOperationResult.Completed(file));
+        }
+    }
+
+    private sealed class GitHubHandler(string tag, byte[] payload, string digest) : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var url = request.RequestUri!.ToString();
+            if (url.StartsWith("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest", StringComparison.Ordinal))
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(JsonSerializer.Serialize(new
+                {
+                    tag_name = tag,
+                    assets = new[] { new { name = "yt-dlp.exe", browser_download_url = $"https://github.com/yt-dlp/yt-dlp/releases/download/{tag}/yt-dlp.exe", digest = "sha256:" + digest } }
+                }), Encoding.UTF8, "application/json") });
+            if (url == $"https://github.com/yt-dlp/yt-dlp/releases/download/{tag}/yt-dlp.exe")
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) });
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+        }
     }
 
     public static async Task RunFadeAsync(string root, string ffmpegPath, DependencyService dependency)

@@ -130,6 +130,7 @@ public sealed class MainViewModel : ObservableObject
         if (_dependencies.IsReady)
         {
             SetReadyState();
+            StartBackgroundYtDlpUpdate();
             if (_settings.Settings.HasCompletedOnboarding && _settings.Settings.LastVisitedTab != "Home")
                 Navigate(_settings.Settings.LastVisitedTab);
             return;
@@ -146,6 +147,26 @@ public sealed class MainViewModel : ObservableObject
             EngineState = EngineUiState.Cancelled;
             AppStatus = "เลือกติดตั้งภายหลังได้จากหน้าเริ่มต้น";
         }
+    }
+
+    // Quiet check at startup. Skipped when the user turned it off and in isolated-data runs (tests, smoke checks), which must not use the network.
+    public void StartBackgroundYtDlpUpdate()
+    {
+        if (!_settings.Settings.AutoUpdateYtDlp) return;
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MEDIASTUDIO_APPDATA_DIR"))) return;
+        _ = RunYtDlpUpdateAsync();
+    }
+
+    public async Task RunYtDlpUpdateAsync()
+    {
+        try
+        {
+            var update = await _dependencies.CheckYtDlpUpdateAsync();
+            if (update is null || !update.IsNewer) return;
+            if (await _dependencies.InstallYtDlpUpdateAsync(update))
+                AppStatus = $"อัปเดต yt-dlp เป็นรุ่น {update.Latest} แล้ว";
+        }
+        catch { /* offline, rate limited or busy: try again at the next launch */ }
     }
 
     private async Task ConfirmAndSetupEnginesAsync()

@@ -44,6 +44,18 @@ public class SettingsViewModel : ObservableObject
         }
     }
 
+    private bool _autoUpdateYtDlp;
+    public bool AutoUpdateYtDlp
+    {
+        get => _autoUpdateYtDlp;
+        set
+        {
+            if (!SetProperty(ref _autoUpdateYtDlp, value)) return;
+            _settingsService.Settings.AutoUpdateYtDlp = value;
+            _settingsService.SaveSettings();
+        }
+    }
+
     private string _engineStatus = "กำลังตรวจสอบ...";
     public string EngineStatus { get => _engineStatus; set => SetProperty(ref _engineStatus, value); }
     public string EngineActionLabel => _dependencyService.IsReady
@@ -98,6 +110,7 @@ public class SettingsViewModel : ObservableObject
         OutputLocation = outputLocation ?? new OutputLocationViewModel(settingsService);
         settingsService.OutputDirectoryChanged += () => OnPropertyChanged(nameof(DownloadPath));
         _enableHardwareAcceleration = _settingsService.Settings.EnableHardwareAcceleration;
+        _autoUpdateYtDlp = _settingsService.Settings.AutoUpdateYtDlp;
 
         BrowseDownloadFolderCommand = OutputLocation.BrowseCommand;
         OpenDownloadFolderCommand = OutputLocation.OpenCommand;

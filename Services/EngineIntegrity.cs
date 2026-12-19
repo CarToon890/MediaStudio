@@ -9,10 +9,17 @@ public static class EngineIntegrity
 {
     public static async Task<(string Url, string Hash)> ResolveAsync(HttpClient client, string repository, string assetName, CancellationToken ct)
     {
+        var (_, url, hash) = await ResolveReleaseAsync(client, repository, assetName, ct);
+        return (url, hash);
+    }
+
+    public static async Task<(string Tag, string Url, string Hash)> ResolveReleaseAsync(HttpClient client, string repository, string assetName, CancellationToken ct)
+    {
         var endpoint = repository == "yt-dlp/FFmpeg-Builds" ? "releases/tags/latest" : "releases/latest";
         using var response = await client.GetAsync($"https://api.github.com/repos/{repository}/{endpoint}", ct);
         response.EnsureSuccessStatusCode();
         using var release = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+        var tag = release.RootElement.TryGetProperty("tag_name", out var tagName) ? tagName.GetString() ?? "" : "";
         foreach (var asset in release.RootElement.GetProperty("assets").EnumerateArray())
         {
             if (asset.GetProperty("name").GetString() != assetName) continue;
@@ -23,7 +30,7 @@ public static class EngineIntegrity
                 throw new InvalidDataException("แหล่งดาวน์โหลด engine ไม่ถูกต้อง");
             if (!digest.StartsWith("sha256:", StringComparison.Ordinal) || digest.Length != 71
                 || !digest[7..].All(Uri.IsHexDigit)) throw new InvalidDataException("ต้นทางยังไม่มี SHA-256 ที่ตรวจสอบได้ จึงยังไม่ติดตั้ง engine");
-            return (url, digest[7..]);
+            return (tag, url, digest[7..]);
         }
         throw new InvalidDataException("ไม่พบ engine สำหรับ Windows x64 ใน release");
     }

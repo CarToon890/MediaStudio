@@ -11,6 +11,8 @@ public class AppSettings
     public bool EnableHardwareAcceleration { get; set; } = true;
     public string PreferredVideoQuality { get; set; } = "1080p";
     public string PreferredAudioFormat { get; set; } = "MP3";
+    /// <summary>Check for a newer yt-dlp at startup and install it into the user profile (no admin rights).</summary>
+    public bool AutoUpdateYtDlp { get; set; } = true;
     public bool HasCompletedOnboarding { get; set; }
     public bool HasSeenEnginePrompt { get; set; }
     public string LastVisitedTab { get; set; } = "Home";
