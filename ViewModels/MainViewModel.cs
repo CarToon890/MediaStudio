@@ -34,7 +34,9 @@ public sealed class MainViewModel : ObservableObject
     private readonly IConfirmationService _confirmation;
 
     private string _currentTab;
-    public string CurrentTab { get => _currentTab; set => SetProperty(ref _currentTab, value); }
+    public string CurrentTab { get => _currentTab; set { if (SetProperty(ref _currentTab, value)) OnPropertyChanged(nameof(ShowClipboardBar)); } }
+    /// <summary>The clipboard offer is shown everywhere except the downloader page, which has the link box itself.</summary>
+    public bool ShowClipboardBar => HasClipboardLink && CurrentTab != "Downloader";
     private string _appStatus = "กำลังเตรียม MediaStudio...";
     public string AppStatus { get => _appStatus; set => SetProperty(ref _appStatus, value); }
     private bool _enginesReady;
@@ -86,7 +88,7 @@ public sealed class MainViewModel : ObservableObject
     };
     private readonly HashSet<string> _offeredLinks = new(StringComparer.OrdinalIgnoreCase);
     private string _clipboardLink = string.Empty;
-    public string ClipboardLink { get => _clipboardLink; private set { if (SetProperty(ref _clipboardLink, value)) OnPropertyChanged(nameof(HasClipboardLink)); } }
+    public string ClipboardLink { get => _clipboardLink; private set { if (SetProperty(ref _clipboardLink, value)) { OnPropertyChanged(nameof(HasClipboardLink)); OnPropertyChanged(nameof(ShowClipboardBar)); } } }
     public bool HasClipboardLink => !string.IsNullOrEmpty(ClipboardLink);
     public Func<string?> ClipboardTextReader { get; set; } = ReadClipboardText;
     public IRelayCommand AcceptClipboardLinkCommand { get; }

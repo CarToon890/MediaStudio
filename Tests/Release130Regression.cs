@@ -412,6 +412,74 @@ public static class Release130Regression
         Console.WriteLine("PASS: download history (persist, search, reopen, download again, safe clear, corrupt file kept)");
     }
 
+    // --- downloader: auto-fetch on paste, resolutions the clip does not have are greyed out ---
+    public static async Task RunDownloaderInfoAsync(string root)
+    {
+        var heights = new[] { 2160, 1440, 1080, 720, 480 };
+        bool[] Open(params (int w, int h)[] sizes) => VideoDimensions.AvailableTargets(sizes.Select(x => new VideoDimensions(x.w, x.h)), heights);
+        Check(Open((1920, 1080)).SequenceEqual(new[] { false, false, true, true, true }), "A 1080p clip greys out 2K and 4K");
+        Check(Open((3840, 2160)).All(x => x), "A 4K clip offers everything");
+        Check(Open((1280, 720)).SequenceEqual(new[] { false, false, false, true, true }), "A 720p clip offers 720p and 480p");
+        Check(Open((1920, 800)).SequenceEqual(new[] { false, false, true, true, true }), "A wide 1920x800 clip still counts as 1080p");
+        Check(Open((1080, 1920)).SequenceEqual(new[] { false, false, true, true, true }), "A vertical 1080x1920 clip counts as 1080p");
+        Check(Open().All(x => x), "Unknown sizes leave every resolution open");
+        Check(Open((320, 240)).All(x => x), "A clip smaller than every choice leaves all open instead of none");
+
+        var work = Path.Combine(root, "dl-info"); Directory.CreateDirectory(work);
+        var settings = new SettingsService(Path.Combine(work, "data"));
+        var dependency = new DependencyService();
+        var yt = new CountingInfo(dependency) { Sizes = new[] { new VideoDimensions(1920, 1080) } };
+        var vm = new MediaStudio.ViewModels.DownloaderViewModel(yt, settings, dependency, new MediaWorkspace(Path.Combine(work, "w.json")))
+        { AutoFetchOnPaste = true, AutoFetchDelay = TimeSpan.FromMilliseconds(30) };
+        vm.SelectedQuality = "4K (2160p)";
+        vm.UrlInput = "https://youtu.be/auto";
+        for (var i = 0; i < 100 && !vm.HasMediaInfo; i++) await Task.Delay(50);
+        Check(vm.HasMediaInfo && yt.Calls == 1, $"A pasted link fetches by itself, once (calls {yt.Calls})");
+        Check(vm.QualityChoices.Where(x => !x.IsAvailable).Select(x => x.Label).SequenceEqual(new[] { "4K (2160p)", "2K (1440p)" }), "The clip's missing resolutions are greyed out");
+        Check(vm.SelectedQuality == "1080p", "A choice the clip lacks moves to the best one it has");
+
+        // typing a link bit by bit does not fetch half-way; a half link is not fetched at all
+        vm.UrlInput = "not a link";
+        await Task.Delay(150);
+        Check(yt.Calls == 1 && vm.QualityChoices.All(x => x.IsAvailable), "Text that is no link fetches nothing and reopens every resolution");
+
+        // manual fetch right after pasting is not doubled by the automatic one
+        vm.UrlInput = "https://youtu.be/manual";
+        await vm.FetchInfoCommand.ExecuteAsync(null);
+        await Task.Delay(200);
+        Check(yt.Calls == 2, $"Paste then manual fetch fetches once more, not twice (calls {yt.Calls})");
+
+        // failure: offers retry and keeps every resolution open
+        yt.Fail = true;
+        vm.UrlInput = "https://youtu.be/broken";
+        for (var i = 0; i < 100 && !vm.HasFetchError; i++) await Task.Delay(50);
+        Check(vm.HasFetchError && !vm.HasMediaInfo && vm.QualityChoices.All(x => x.IsAvailable), "A failed fetch offers retry and leaves every resolution open");
+        yt.Fail = false;
+        await vm.FetchInfoCommand.ExecuteAsync(null);
+        Check(vm.HasMediaInfo && !vm.HasFetchError, "Retry after a failure works and clears the error");
+
+        // off by default: setting the link alone never touches the network (unit tests and scripts rely on it)
+        var quiet = new CountingInfo(dependency);
+        var plain = new MediaStudio.ViewModels.DownloaderViewModel(quiet, settings, dependency, new MediaWorkspace(Path.Combine(work, "w2.json")));
+        plain.UrlInput = "https://youtu.be/quiet";
+        await Task.Delay(300);
+        Check(quiet.Calls == 0, "Without auto-fetch a link is only fetched on request");
+        Console.WriteLine("PASS: downloader link info (auto fetch, greyed resolutions, retry)");
+    }
+
+    private sealed class CountingInfo(DependencyService dependency) : YtDlpService(dependency)
+    {
+        public int Calls;
+        public bool Fail;
+        public VideoDimensions[] Sizes = Array.Empty<VideoDimensions>();
+        public override Task<MediaMetadata?> GetMediaInfoAsync(string url, CancellationToken ct = default)
+        {
+            Interlocked.Increment(ref Calls);
+            if (Fail) return Task.FromResult<MediaMetadata?>(null);
+            return Task.FromResult<MediaMetadata?>(new MediaMetadata { Title = "Fixture", Duration = TimeSpan.FromSeconds(1), AvailableVideoResolutions = Sizes });
+        }
+    }
+
     private sealed class AlwaysSucceed(DependencyService dependency, string file) : YtDlpService(dependency)
     {
         public bool Fail { get; set; }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -11,6 +12,16 @@ using MediaStudio.Models;
 using MediaStudio.Services;
 
 namespace MediaStudio.ViewModels;
+
+/// <summary>One entry of the resolution list; unavailable ones are shown greyed out and cannot be picked.</summary>
+public sealed class QualityChoice : ObservableObject
+{
+    public QualityChoice(string label) { Label = label; }
+    public string Label { get; }
+    private bool _isAvailable = true;
+    public bool IsAvailable { get => _isAvailable; set => SetProperty(ref _isAvailable, value); }
+    public override string ToString() => Label;
+}
 
 public class DownloaderViewModel : ObservableObject
 {
@@ -34,11 +45,54 @@ public class DownloaderViewModel : ObservableObject
             CurrentMediaInfo = null;
             _fetchedUrl = string.Empty;
             IsLoadingInfo = false;
+            HasFetchError = false;
+            ApplyAvailability(null);
             OutputFileName = string.Empty;
             FileNameError = UrlError = string.Empty;
-            StatusText = "วางลิงก์แล้วกดดึงข้อมูลเพื่อตรวจชื่อและคุณภาพ";
             StartDownloadCommand?.NotifyCanExecuteChanged();
+            if (AutoFetchOnPaste && YtDlpService.IsWebUrl(value.Trim()))
+            {
+                StatusText = "กำลังรอดึงข้อมูลลิงก์...";
+                _ = AutoFetchAsync(_urlRevision, value.Trim());
+            }
+            else StatusText = "วางลิงก์แล้วกดดึงข้อมูลเพื่อตรวจชื่อและคุณภาพ";
         }
+    }
+
+    /// <summary>When on, a valid link fetches its info by itself shortly after it is pasted or typed. The app turns it on; unit tests leave it off.</summary>
+    public bool AutoFetchOnPaste { get; set; }
+    /// <summary>Pause after the last keystroke before an automatic fetch (so a link being typed is not fetched half-way).</summary>
+    public TimeSpan AutoFetchDelay { get; set; } = TimeSpan.FromMilliseconds(600);
+
+    private async Task AutoFetchAsync(long revision, string url)
+    {
+        try
+        {
+            await Task.Delay(AutoFetchDelay);
+            // Skip when the text changed meanwhile, a fetch already started (manual button or paste), or this link is already loaded.
+            if (revision != _urlRevision || IsLoadingInfo || _fetchedUrl == url || !string.Equals(UrlInput.Trim(), url, StringComparison.Ordinal)) return;
+            await FetchInfoAsync();
+        }
+        catch { }
+    }
+
+    private bool _hasFetchError;
+    /// <summary>True after a fetch failed (not after it was cancelled), so the page can offer "try again".</summary>
+    public bool HasFetchError { get => _hasFetchError; private set => SetProperty(ref _hasFetchError, value); }
+
+    private static readonly string[] QualityLabels = { "4K (2160p)", "2K (1440p)", "1080p", "720p", "480p" };
+    /// <summary>The resolution list with availability. <see cref="QualityOptions"/> keeps the plain names.</summary>
+    public ObservableCollection<QualityChoice> QualityChoices { get; } = new(QualityLabels.Select(x => new QualityChoice(x)));
+
+    /// <summary>Greys out resolutions the clip does not have; with no information (null, failed fetch, unknown sizes) every choice stays open.</summary>
+    private void ApplyAvailability(MediaMetadata? info)
+    {
+        var heights = QualityLabels.Select(VideoDimensions.TargetHeight).ToArray();
+        var open = VideoDimensions.AvailableTargets(info?.AvailableVideoResolutions ?? Array.Empty<VideoDimensions>(), heights);
+        for (var i = 0; i < QualityChoices.Count; i++) QualityChoices[i].IsAvailable = open[i];
+        // A choice that is now unavailable moves to the best one the clip does have (the list runs best to worst).
+        var selected = QualityChoices.FirstOrDefault(x => x.Label == SelectedQuality);
+        if (selected is { IsAvailable: false }) SelectedQuality = QualityChoices.First(x => x.IsAvailable).Label;
     }
     private string _urlError = string.Empty;
     public string UrlError { get => _urlError; private set { if (SetProperty(ref _urlError, value)) OnPropertyChanged(nameof(HasUrlError)); } }
@@ -200,6 +254,7 @@ public class DownloaderViewModel : ObservableObject
         using var request = new CancellationTokenSource();
         _infoCts = request;
         UrlError = string.Empty;
+        HasFetchError = false;
         CurrentMediaInfo = null;
         OutputFileName = string.Empty;
         IsLoadingInfo = true;
@@ -215,15 +270,17 @@ public class DownloaderViewModel : ObservableObject
             {
                 _fetchedUrl = url;
                 CurrentMediaInfo = info;
+                ApplyAvailability(info);
                 OutputFileName = FileNameService.SanitizeSuggestedName(info.Title);
                 StatusText = "ตรวจชื่อไฟล์ คุณภาพ และโฟลเดอร์ปลายทาง แล้วเริ่มดาวน์โหลด";
                 StartDownloadCommand.NotifyCanExecuteChanged();
             }
-            else StatusText = "ดึงข้อมูลไม่ได้ ตรวจสอบลิงก์และอินเทอร์เน็ตแล้วลองใหม่";
+            else { HasFetchError = true; ApplyAvailability(null); StatusText = "ดึงข้อมูลไม่ได้ ตรวจสอบลิงก์และอินเทอร์เน็ตแล้วลองใหม่"; }
         }
         catch (OperationCanceledException) { }
         catch (Exception)
         {
+            if (revision == _urlRevision) HasFetchError = true;
             if (revision == _urlRevision) StatusText = "ดึงข้อมูลไม่ได้ ตรวจสอบลิงก์และอินเทอร์เน็ตแล้วลองใหม่";
         }
         finally

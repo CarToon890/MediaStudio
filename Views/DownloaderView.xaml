@@ -3,26 +3,19 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:views="clr-namespace:MediaStudio.Views">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="24">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <!-- Link bar stays on screen while the rest scrolls -->
+        <StackPanel Grid.Row="0" Margin="24,24,24,0">
             <TextBlock Text="ดาวน์โหลดมีเดีย" Style="{StaticResource PageTitle}" />
             <TextBlock Text="วางลิงก์ ตรวจชื่อและคุณภาพ แล้วดาวน์โหลดไปยังโฟลเดอร์ที่เลือก"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,14" />
-            <Expander Header="วิธีใช้" Margin="0,0,0,16">
-                <TextBlock Text="วางลิงก์แล้วดึงข้อมูล เลือกวิดีโอหรือ MP3 ตรวจชื่อและปลายทางก่อนเริ่ม งานที่เสร็จแล้วเปิดหรือส่งต่อได้จากคิว"
-                           TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            </Expander>
-
             <!-- Step 1: URL Input -->
-            <Border Style="{StaticResource Surface}">
+            <Border Style="{StaticResource Surface}" Margin="0,0,0,8">
                 <StackPanel>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                        <Border Width="28" Height="28" CornerRadius="7" Background="{DynamicResource StudioAccentTintBrush}" Margin="0,0,10,0">
-                            <TextBlock Text="1" FontWeight="Bold" Foreground="{DynamicResource StudioAccentBrush}"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
-                        </Border>
-                        <TextBlock Text="วางลิงก์สื่อที่ต้องการดาวน์โหลด" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
-                    </StackPanel>
                     <ui:TextBox x:Name="UrlTextBox" Text="{Binding UrlInput, UpdateSourceTrigger=PropertyChanged}"
                                 AutomationProperties.Name="ลิงก์วิดีโอ" PlaceholderText="https://…">
                         <ui:TextBox.InputBindings>
@@ -38,7 +31,11 @@
                                    Command="{Binding PasteClipboardCommand}" Margin="0,0,8,0" />
                         <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
                                    Content="ดึงข้อมูล" Icon="{ui:SymbolIcon Symbol=Search20}"
-                                   Appearance="Primary" Command="{Binding FetchInfoCommand}" />
+                                   Appearance="Primary" Command="{Binding FetchInfoCommand}" Margin="0,0,8,0" />
+                        <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                   Content="ลองใหม่" Icon="{ui:SymbolIcon Symbol=ArrowClockwise20}"
+                                   Command="{Binding FetchInfoCommand}" AutomationProperties.Name="ดึงข้อมูลลิงก์ใหม่อีกครั้ง"
+                                   Visibility="{Binding HasFetchError, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </WrapPanel>
                     <ProgressBar IsIndeterminate="True" Height="4" Margin="0,12,0,0"
                                  Visibility="{Binding IsLoadingInfo, Converter={StaticResource BooleanToVisibilityConverter}}" />
@@ -46,6 +43,14 @@
                                AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
             </Border>
+
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="24,8,24,24">
+            <Expander Header="วิธีใช้" Margin="0,0,0,16">
+                <TextBlock Text="วางลิงก์แล้วดึงข้อมูล เลือกวิดีโอหรือ MP3 ตรวจชื่อและปลายทางก่อนเริ่ม งานที่เสร็จแล้วเปิดหรือส่งต่อได้จากคิว"
+                           TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+            </Expander>
 
             <!-- Step 2: Review & Configure -->
             <Border x:Name="ReviewPanel" Style="{StaticResource Surface}"
@@ -82,7 +87,7 @@
                     </Border>
 
                     <TextBlock Text="{Binding CurrentMediaInfo.SourceResolutionDisplay}" Style="{StaticResource SecondaryText}" Margin="0,0,0,4" />
-                    <TextBlock Text="เลือกต่ำกว่าต้นทาง: ลดขนาดตามที่เลือก • เลือกสูงกว่าที่มี: คงขนาดเดิม ยังไม่อัปสเกล"
+                    <TextBlock Text="ตัวเลือกสีจางคือคลิปนี้ไม่มีความละเอียดนั้น • เลือกต่ำกว่าต้นทาง: ลดขนาดตามที่เลือก ไม่มีการอัปสเกล"
                                Style="{StaticResource SecondaryText}" Margin="0,0,0,14" />
 
                     <TextBlock Text="ชื่อไฟล์ที่จะบันทึก" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,4" />
@@ -94,8 +99,20 @@
                     <WrapPanel Margin="0,14,0,0">
                         <StackPanel Margin="0,0,18,8" Visibility="{Binding IsAudioOnly, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                             <TextBlock Text="ความละเอียด" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,4" />
-                            <ComboBox ItemsSource="{Binding QualityOptions}" SelectedItem="{Binding SelectedQuality}"
-                                      MinWidth="160" AutomationProperties.Name="ความละเอียดวิดีโอ" />
+                            <ComboBox ItemsSource="{Binding QualityChoices}" SelectedValuePath="Label" DisplayMemberPath="Label"
+                                      SelectedValue="{Binding SelectedQuality}"
+                                      MinWidth="160" AutomationProperties.Name="ความละเอียดวิดีโอ (ตัวเลือกสีจางคือคลิปนี้ไม่มี)">
+                                <ComboBox.ItemContainerStyle>
+                                    <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+                                        <Setter Property="IsEnabled" Value="{Binding IsAvailable}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAvailable}" Value="False">
+                                                <Setter Property="Opacity" Value="0.45" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ComboBox.ItemContainerStyle>
+                            </ComboBox>
                         </StackPanel>
                         <CheckBox Content="ดาวน์โหลดเฉพาะเสียง (MP3)" IsChecked="{Binding IsAudioOnly}" VerticalAlignment="Center" Margin="0,12,0,8" />
                     </WrapPanel>
@@ -240,4 +257,5 @@
             </Border>
         </StackPanel>
     </ScrollViewer>
+    </Grid>
 </UserControl>

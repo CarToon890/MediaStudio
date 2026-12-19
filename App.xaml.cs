@@ -36,7 +36,12 @@ public partial class App : Application
         // Register ViewModels
         serviceCollection.AddSingleton<OutputLocationViewModel>();
         serviceCollection.AddSingleton<MainViewModel>();
-        serviceCollection.AddSingleton<DownloaderViewModel>();
+        serviceCollection.AddSingleton<DownloaderViewModel>(sp =>
+        {
+            var downloader = ActivatorUtilities.CreateInstance<DownloaderViewModel>(sp);
+            downloader.AutoFetchOnPaste = true; // a pasted link fetches its info by itself
+            return downloader;
+        });
         serviceCollection.AddSingleton<ConverterViewModel>();
         serviceCollection.AddSingleton<TrimmerViewModel>();
         serviceCollection.AddSingleton<SettingsViewModel>();

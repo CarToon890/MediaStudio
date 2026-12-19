@@ -347,7 +347,7 @@
                 Padding="16,8">
             <StackPanel>
                 <Border Background="{DynamicResource StudioCanvasBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,8"
-                        Visibility="{Binding HasClipboardLink, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        Visibility="{Binding ShowClipboardBar, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
