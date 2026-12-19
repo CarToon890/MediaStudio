@@ -137,6 +137,16 @@ public static class Release130Regression
         Console.WriteLine("PASS: interface motion rules");
     }
 
+    public static void RunConverterSummary()
+    {
+        var summarize = typeof(MediaStudio.ViewModels.ConverterViewModel).GetMethod("Summarize", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!;
+        string Say(string f, bool c, int mb) => (string)summarize.Invoke(null, new object[] { f, c, mb })!;
+        Check(Say("MP4", true, 20) == "MP4 ไม่เกิน 20 MB สำหรับ Discord", "Summary names Discord at its limit: " + Say("MP4", true, 20));
+        Check(Say("MP4", true, 7) == "MP4 ไม่เกิน 7 MB", "Summary for a custom size has no app name");
+        Check(Say("MP4", false, 20).Contains("ไม่บีบอัด") && Say("MP3", false, 25).Contains("เสียง") && Say("GIF", false, 25).StartsWith("GIF"), "Summary for plain conversions");
+        Console.WriteLine("PASS: converter summary line");
+    }
+
     public static void RunPaletteConsistency()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

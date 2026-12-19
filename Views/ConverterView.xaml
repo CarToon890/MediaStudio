@@ -52,20 +52,35 @@
                                    Content="{Binding LinePresetLabel}" Command="{Binding ApplyUploadLimitCommand}" CommandParameter="{Binding LineLimit}"
                                    AutomationProperties.Name="บีบอัดให้ไม่เกินขนาดที่ตั้งไว้สำหรับ LINE" />
                     </WrapPanel>
-                    <CheckBox Content="บีบอัดวิดีโอ (MP4 / MKV)" IsChecked="{Binding IsCompressEnabled}" IsEnabled="{Binding CanCompressVideo}" Margin="0,10,0,0" />
-                    <Border Style="{StaticResource SubtleSurface}" Padding="14,10" Margin="0,10,0,0"
-                            Visibility="{Binding IsCompressEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <StackPanel>
-                            <TextBlock Text="{Binding TargetSizeMb, StringFormat='ขนาดเป้าหมาย {0} MB'}" FontWeight="SemiBold" Foreground="{DynamicResource StudioVioletBrush}" />
-                            <Slider Minimum="5" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding TargetSizeMb}"
-                                    AutomationProperties.Name="ขนาดเป้าหมายเป็นเมกะไบต์" Margin="0,4" />
-                            <TextBlock Text="ไฟล์จะไม่เกินขนาดเป้าหมาย แต่คุณภาพอาจลดลงเมื่อเลือกไฟล์เล็ก" Style="{StaticResource SecondaryText}" />
+                    <Expander Header="ตั้งขนาดเอง (ขั้นสูง)" Margin="0,10,0,0" IsExpanded="{Binding IsCompressEnabled, Mode=OneWay}"
+                              AutomationProperties.Name="ตัวเลือกขั้นสูง บีบอัดวิดีโอและตั้งขนาดเป้าหมาย">
+                        <StackPanel Margin="0,4,0,0">
+                        <CheckBox Content="บีบอัดวิดีโอ (MP4 / MKV)" IsChecked="{Binding IsCompressEnabled}" IsEnabled="{Binding CanCompressVideo}" Margin="0,10,0,0" />
+                        <Border Style="{StaticResource SubtleSurface}" Padding="14,10" Margin="0,10,0,0"
+                                Visibility="{Binding IsCompressEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
+                            <StackPanel>
+                                <TextBlock Text="{Binding TargetSizeMb, StringFormat='ขนาดเป้าหมาย {0} MB'}" FontWeight="SemiBold" Foreground="{DynamicResource StudioVioletBrush}" />
+                                <Slider Minimum="5" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding TargetSizeMb}"
+                                        AutomationProperties.Name="ขนาดเป้าหมายเป็นเมกะไบต์" Margin="0,4" />
+                                <TextBlock Text="ไฟล์จะไม่เกินขนาดเป้าหมาย แต่คุณภาพอาจลดลงเมื่อเลือกไฟล์เล็ก" Style="{StaticResource SecondaryText}" />
+                            </StackPanel>
+                        </Border>
+
                         </StackPanel>
-                    </Border>
+                    </Expander>
 
                     <views:OutputLocationView DataContext="{Binding DataContext.OutputLocation, RelativeSource={RelativeSource AncestorType=Window}}" />
 
-                    <WrapPanel Margin="0,4,0,0">
+                    <Border Style="{StaticResource SubtleSurface}" Padding="14,10" Margin="0,4,0,10">
+                        <StackPanel>
+                            <TextBlock Text="สรุปสิ่งที่จะทำ" Style="{StaticResource SecondaryText}" />
+                            <TextBlock Text="{Binding SummaryText}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"
+                                       Foreground="{DynamicResource StudioVioletBrush}" AutomationProperties.LiveSetting="Polite"
+                                       AutomationProperties.Name="สรุปการแปลงไฟล์" />
+                        </StackPanel>
+                    </Border>
+
+                    <WrapPanel Margin="0,0,0,0">
                         <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
                                    Content="เริ่มแปลงทั้งหมด" Icon="{ui:SymbolIcon Symbol=Play24}"
                                    Appearance="Primary" Command="{Binding StartConversionCommand}" Padding="18,8" Margin="0,0,8,8" />

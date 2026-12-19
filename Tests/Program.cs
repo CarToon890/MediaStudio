@@ -97,6 +97,7 @@ try
     await Release130Regression.RunHistoryAsync(root);
     Release130Regression.RunFilesNavigation();
     Release130Regression.RunMotionRules();
+    Release130Regression.RunConverterSummary();
     Release130Regression.RunPaletteConsistency();
     Release130Regression.RunThemeChoice(root);
     if (args.Contains("--core-only")) Release130Regression.RunThemeApply();
