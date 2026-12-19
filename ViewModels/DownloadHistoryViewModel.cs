@@ -44,6 +44,8 @@ public sealed class DownloadHistoryViewModel : ObservableObject
     {
         _history = history;
         View = CollectionViewSource.GetDefaultView(_history.Entries);
+        View.GroupDescriptions.Add(new PropertyGroupDescription(nameof(DownloadHistoryEntry.DateGroup)));
+        View.SortDescriptions.Add(new SortDescription(nameof(DownloadHistoryEntry.CompletedAt), ListSortDirection.Descending));
         View.Filter = o => o is DownloadHistoryEntry e && Matches(e, _search);
         _history.Entries.CollectionChanged += (_, _) => { OnPropertyChanged(nameof(HasEntries)); OnPropertyChanged(nameof(HasVisibleEntries)); };
         OpenFileCommand = new RelayCommand<DownloadHistoryEntry>(e => Open(e, false));

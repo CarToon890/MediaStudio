@@ -133,6 +133,8 @@ internal static class UiRegression
                             await Flush();
                             Capture(window, Path.Combine(capture, size.Name + "-" + page + "-content.png"), size.Scale, size.Width, size.Height);
                             CheckHorizontalBounds(window);
+                            if (page is "Workspace" or "History")
+                                Check(Descendants(window).OfType<MediaStudio.Views.FilesTabs>().Any(x => x.IsVisible), $"Files tabs are shown on {page} at {size.Name}");
                             if (page == "Trimmer")
                             {
                                 var strip = Descendants(window).OfType<MediaStudio.Views.TrimTimeline>().FirstOrDefault(x => x.IsVisible);

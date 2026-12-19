@@ -20,9 +20,17 @@ public sealed class DownloadHistoryEntry : ObservableObject
     public long SizeBytes { get; set; }
     public DateTime CompletedAt { get; set; } = DateTime.Now;
 
+    /// <summary>Heading under which an entry is listed: today, yesterday, this week (last 7 days) or older.</summary>
+    public static string DateGroupOf(DateTime completed, DateTime now)
+    {
+        var days = (now.Date - completed.Date).Days;
+        return days <= 0 ? "วันนี้" : days == 1 ? "เมื่อวาน" : days < 7 ? "สัปดาห์นี้" : "เก่ากว่า";
+    }
+
     private bool _fileExists = true;
     [JsonIgnore] public bool FileExists { get => _fileExists; set { if (SetProperty(ref _fileExists, value)) OnPropertyChanged(nameof(MissingNote)); } }
     [JsonIgnore] public string MissingNote => FileExists ? string.Empty : "ไฟล์ไม่อยู่ในเครื่องแล้ว (ย้ายหรือลบ) — ยังกด \"โหลดอีกครั้ง\" ได้";
+    [JsonIgnore] public string DateGroup => DateGroupOf(CompletedAt, DateTime.Now);
     [JsonIgnore] public string KindLabel => IsAudioOnly ? "เสียง" : "วิดีโอ";
     [JsonIgnore] public string CompletedAtText => CompletedAt.ToString("dd/MM/yyyy HH:mm");
     [JsonIgnore] public string SizeText => SizeBytes <= 0 ? string.Empty : SizeBytes >= 1L << 30 ? $"{SizeBytes / (double)(1L << 30):F2} GB" : $"{SizeBytes / (double)(1L << 20):F1} MB";

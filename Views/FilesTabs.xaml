@@ -1,0 +1,14 @@
+<UserControl x:Class="MediaStudio.Views.FilesTabs"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml">
+    <!-- Two tabs of the "ไฟล์ของฉัน" page. They navigate like the sidebar, so the window decides which page shows. -->
+    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+        <ui:Button Style="{StaticResource SegmentButton}" Tag="Workspace" Content="คลังงาน" AutomationProperties.Name="แท็บคลังงาน"
+                   FocusVisualStyle="{StaticResource KeyboardFocus}"
+                   Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ui:FluentWindow}}" CommandParameter="Workspace" />
+        <ui:Button Style="{StaticResource SegmentButton}" Tag="History" Content="ประวัติดาวน์โหลด" AutomationProperties.Name="แท็บประวัติดาวน์โหลด"
+                   FocusVisualStyle="{StaticResource KeyboardFocus}"
+                   Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=ui:FluentWindow}}" CommandParameter="History" />
+    </StackPanel>
+</UserControl>

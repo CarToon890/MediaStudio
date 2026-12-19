@@ -106,6 +106,27 @@ public static class Release130Regression
     }
 
     // Views must take colours from the palette by role name, never as hex values, and every role they use must exist in every palette.
+    public static void RunFilesNavigation()
+    {
+        var now = new DateTime(2026, 12, 20, 15, 0, 0);
+        Check(DownloadHistoryEntry.DateGroupOf(now.AddHours(-14), now) == "วันนี้", "Earlier today is grouped as today");
+        Check(DownloadHistoryEntry.DateGroupOf(new DateTime(2026, 12, 19, 23, 59, 0), now) == "เมื่อวาน", "Yesterday, even late at night, is yesterday");
+        Check(DownloadHistoryEntry.DateGroupOf(new DateTime(2026, 12, 15, 8, 0, 0), now) == "สัปดาห์นี้", "Five days ago is this week");
+        Check(DownloadHistoryEntry.DateGroupOf(new DateTime(2026, 12, 13, 8, 0, 0), now) == "เก่ากว่า", "A week ago is older");
+        var converter = new MediaStudio.Converters.TabMatchesConverter();
+        bool Match(string current, string item) => (bool)converter.Convert(new object[] { current, item }, typeof(bool), null!, System.Globalization.CultureInfo.InvariantCulture);
+        Check(Match("Workspace", "Files") && Match("History", "Files") && !Match("Home", "Files"), "Library and download history both highlight the Files item");
+        Check(Match("Trimmer", "Trimmer") && !Match("Trimmer", "Converter") && !Match("Workspace", "Settings"), "Other items highlight only their own page");
+        var history = new DownloadHistoryService(persist: false);
+        var vm = new MediaStudio.ViewModels.DownloadHistoryViewModel(history);
+        history.Entries.Add(new DownloadHistoryEntry { Title = "old", CompletedAt = DateTime.Now.AddDays(-30) });
+        history.Entries.Add(new DownloadHistoryEntry { Title = "new", CompletedAt = DateTime.Now });
+        var titles = vm.View.Cast<DownloadHistoryEntry>().Select(e => e.Title).ToList();
+        Check(titles.SequenceEqual(new[] { "new", "old" }), "History lists the newest first");
+        Check(vm.View.Groups?.Count == 2, "History is split into date groups");
+        Console.WriteLine("PASS: Files page navigation highlight and history date groups");
+    }
+
     public static void RunPaletteConsistency()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

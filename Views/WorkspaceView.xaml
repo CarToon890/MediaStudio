@@ -10,7 +10,8 @@
         </Grid.RowDefinitions>
 
         <StackPanel Margin="0,0,0,18">
-            <ui:TextBlock TextWrapping="Wrap" Text="คลังงาน" Style="{StaticResource PageTitle}" />
+            <ui:TextBlock TextWrapping="Wrap" Text="ไฟล์ของฉัน" Style="{StaticResource PageTitle}" />
+            <views:FilesTabs />
             <ui:TextBlock Text="รวมไฟล์ที่นำเข้าและผลลัพธ์ล่าสุด 50 รายการ เพื่อเปิดหรือส่งต่อไปยังเครื่องมืออื่น — ลบออกจากประวัติแล้วไฟล์ในเครื่องจะไม่ถูกลบ"
                           TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,8,0,0"

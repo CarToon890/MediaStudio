@@ -94,6 +94,7 @@ try
     await Release130Regression.RunYtDlpUpdateAsync(root);
     await Release130Regression.RunClipboardAsync(root, ffmpeg, dependency);
     await Release130Regression.RunHistoryAsync(root);
+    Release130Regression.RunFilesNavigation();
     Release130Regression.RunPaletteConsistency();
     Release130Regression.RunThemeChoice(root);
     if (args.Contains("--core-only")) Release130Regression.RunThemeApply();

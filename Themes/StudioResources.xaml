@@ -117,4 +117,45 @@
     <converters:InverseBooleanConverter x:Key="InverseBooleanConverter" />
     <converters:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter" />
     <converters:ActiveTabAppearanceConverter x:Key="ActiveTabAppearanceConverter" />
+    <converters:TabMatchesConverter x:Key="TabMatchesConverter" />
+
+    <!-- Sidebar item: flat, with a darker grey bar behind the current page (Tag holds the page name). -->
+    <Style x:Key="NavButton" TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="Appearance" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Style.Triggers>
+            <DataTrigger Value="True">
+                <DataTrigger.Binding>
+                    <MultiBinding Converter="{StaticResource TabMatchesConverter}">
+                        <Binding Path="DataContext.CurrentTab" RelativeSource="{RelativeSource AncestorType=ui:FluentWindow}" />
+                        <Binding Path="Tag" RelativeSource="{RelativeSource Self}" />
+                    </MultiBinding>
+                </DataTrigger.Binding>
+                <Setter Property="Background" Value="{DynamicResource StudioNavSelectedBrush}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- Tab strip inside a page (library / download history). -->
+    <Style x:Key="SegmentButton" TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
+        <Setter Property="Appearance" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="8" />
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="16,6" />
+        <Setter Property="Margin" Value="0,0,4,0" />
+        <Style.Triggers>
+            <DataTrigger Value="True">
+                <DataTrigger.Binding>
+                    <MultiBinding Converter="{StaticResource TabMatchesConverter}">
+                        <Binding Path="DataContext.CurrentTab" RelativeSource="{RelativeSource AncestorType=ui:FluentWindow}" />
+                        <Binding Path="Tag" RelativeSource="{RelativeSource Self}" />
+                    </MultiBinding>
+                </DataTrigger.Binding>
+                <Setter Property="Background" Value="{DynamicResource StudioNavSelectedBrush}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
 </ResourceDictionary>

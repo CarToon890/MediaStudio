@@ -58,3 +58,18 @@ public class ActiveTabAppearanceConverter : IValueConverter
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
         => Binding.DoNothing;
 }
+
+/// <summary>True when the current page belongs to the navigation item named by the second value ("Files" covers the library and download history).</summary>
+public class TabMatchesConverter : IMultiValueConverter
+{
+    public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
+    {
+        var current = values.Length > 0 ? values[0] as string : null;
+        var item = values.Length > 1 ? values[1] as string : null;
+        if (current == null || item == null) return false;
+        return item == "Files" ? current is "Workspace" or "History" : string.Equals(current, item, StringComparison.Ordinal);
+    }
+
+    public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
+        => throw new NotSupportedException();
+}

@@ -312,7 +312,9 @@ public sealed class MainViewModel : ObservableObject
             AppStatus = "กรุณารอให้เอนจินพร้อมก่อนเปิดเครื่องมือ";
             return;
         }
+        if (tabName == "Files") tabName = _lastFilesTab;
         CurrentTab = NormalizeTab(tabName);
+        if (CurrentTab is "Workspace" or "History") _lastFilesTab = CurrentTab;
         if (CurrentTab == "Trimmer") TrimmerVm.RefreshOutputAvailability();
         else if (CurrentTab == "AudioTrimmer") AudioTrimmerVm.RefreshOutputAvailability();
         else if (CurrentTab == "Workspace") Workspace.PruneMissingFiles();
@@ -321,6 +323,9 @@ public sealed class MainViewModel : ObservableObject
         _settings.Settings.LastVisitedTab = CurrentTab;
         _settings.SaveSettings();
     }
+
+    /// <summary>The page the "ไฟล์ของฉัน" sidebar item opens: whichever of library / download history was open last.</summary>
+    private string _lastFilesTab = "Workspace";
 
     private async void OnTransferRequested(MediaAsset asset, ToolDestination destination)
     {
@@ -357,5 +362,5 @@ public sealed class MainViewModel : ObservableObject
     }
 
     private static bool RequiresEngines(string tab) => tab is "Downloader" or "Converter" or "Trimmer" or "AudioTrimmer";
-    private static string NormalizeTab(string? tab) => tab is "Home" or "Downloader" or "Converter" or "Trimmer" or "AudioTrimmer" or "Workspace" or "History" or "Settings" ? tab : "Home";
+    private static string NormalizeTab(string? tab) => tab is "Home" or "Downloader" or "Converter" or "Trimmer" or "AudioTrimmer" or "Workspace" or "History" or "Settings" ? tab : tab == "Files" ? "Workspace" : "Home";
 }

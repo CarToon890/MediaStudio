@@ -3,6 +3,7 @@
     <!-- Light palette: same role names as Palette.Dark.xaml. Text colours (accent, cyan, emerald, violet, amber)
          are the darker shades so they keep at least 4.5:1 contrast on the white surfaces; a regression check enforces it.
          Video and waveform viewers (inset, media backdrop) stay dark in every theme, as in most editors. -->
+    <SolidColorBrush x:Key="StudioNavSelectedBrush" Color="#E6E5E0" />
     <SolidColorBrush x:Key="StudioCanvasBrush" Color="#F9F9F8" />
     <SolidColorBrush x:Key="StudioSidebarBrush" Color="#F2F2F0" />
     <SolidColorBrush x:Key="StudioSurfaceBrush" Color="#FFFFFF" />

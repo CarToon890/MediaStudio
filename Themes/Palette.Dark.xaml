@@ -2,6 +2,7 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Dark palette. Every colour used by a page lives here under a role name (never as a hex value in a view),
          so a second palette with the same keys can replace this dictionary at run time. -->
+    <SolidColorBrush x:Key="StudioNavSelectedBrush" Color="#323230" />
     <SolidColorBrush x:Key="StudioCanvasBrush" Color="#21211D" />
     <SolidColorBrush x:Key="StudioSidebarBrush" Color="#1E1E1B" />
     <SolidColorBrush x:Key="StudioSurfaceBrush" Color="#2C2C28" />
