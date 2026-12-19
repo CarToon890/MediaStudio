@@ -184,7 +184,7 @@ public static class Release130Regression
         Console.WriteLine("PASS: theme choice (System/Light/Dark, high contrast wins, saved)");
     }
 
-    // Loads the real resource dictionaries without showing a window and checks that switching theme changes what a view would look up.
+    // The WPF Application can exist only once per process: the full run reuses the UI regression's, the core-only run makes its own.
     public static void RunThemeApply()
     {
         string? failure = null;
@@ -194,36 +194,7 @@ public static class Release130Regression
             {
                 var app = new System.Windows.Application { ShutdownMode = System.Windows.ShutdownMode.OnExplicitShutdown };
                 app.Resources = new System.Windows.ResourceDictionary { Source = new Uri("pack://application:,,,/MediaStudio;component/Themes/StudioResources.xaml") };
-                System.Windows.Media.Color Canvas() => ((System.Windows.Media.SolidColorBrush)app.Resources["StudioCanvasBrush"]).Color;
-                var dark = Canvas();
-                ThemeService.ApplyEffective("Light");
-                var light = Canvas();
-                ThemeService.ApplyEffective("Dark");
-                var back = Canvas();
-                if (dark == light) failure = $"Canvas colour did not change when switching to Light ({dark})";
-                else if (back != dark) failure = "Canvas colour did not return when switching back to Dark";
-                // An element that already exists (like every page) must follow the switch without being recreated.
-                var probe = new System.Windows.Controls.Border();
-                probe.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "StudioCanvasBrush");
-                var text = new System.Windows.Controls.TextBlock { Text = "x" };
-                text.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
-                var panel = new System.Windows.Controls.StackPanel();
-                var probe2 = new System.Windows.Controls.Border();
-                probe2.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "TextFillColorPrimaryBrush");
-                panel.Children.Add(probe); panel.Children.Add(text); panel.Children.Add(probe2);
-                var host = new System.Windows.Window { Content = panel };   // never shown: only receives resource-change notifications
-                System.Windows.Media.Color ProbeColor() => ((System.Windows.Media.SolidColorBrush)probe.Background).Color;
-                System.Windows.Media.Color TextColor() => ((System.Windows.Media.SolidColorBrush)text.Foreground).Color;
-                var probeDark = ProbeColor(); var textDark = TextColor();
-                ThemeService.ApplyEffective("Light");
-                if (ProbeColor() == probeDark) failure ??= $"Existing element kept the dark canvas colour ({probeDark}) after switching to Light";
-                if (((System.Windows.Media.SolidColorBrush)probe2.Background).Color == textDark) failure ??= "Existing element kept a WPF-UI theme colour after switching to Light";
-                if (TextColor() == textDark) failure ??= $"Existing text kept the dark-theme colour ({textDark}) after switching to Light";
-                ThemeService.ApplyEffective("Dark");
-                if (ProbeColor() != probeDark) failure ??= "Existing element did not return to the dark colour";
-                host.Close();
-                ThemeService.ApplyEffective("HighContrast");
-                if (app.Resources["StudioSurfaceBrush"] == null) failure ??= "High contrast palette lacks the surface role";
+                failure = ThemeSwitchProblem(app);
                 app.Shutdown();
             }
             catch (Exception ex) { failure = ex.ToString(); }
@@ -233,6 +204,49 @@ public static class Release130Regression
         thread.Join();
         Check(failure == null, "Theme switch changes palette lookups: " + failure);
         Console.WriteLine("PASS: switching theme changes the colours views look up (dark, light, high contrast)");
+    }
+
+    /// <summary>Returns a description of what went wrong, or null. Loads the real resources without showing a window.</summary>
+    public static string? ThemeSwitchProblem(System.Windows.Application app)
+    {
+        string? failure = null;
+        try
+        {
+        System.Windows.Media.Color Canvas() => ((System.Windows.Media.SolidColorBrush)app.Resources["StudioCanvasBrush"]).Color;
+        var dark = Canvas();
+        ThemeService.ApplyEffective("Light");
+        var light = Canvas();
+        ThemeService.ApplyEffective("Dark");
+        var back = Canvas();
+        if (dark == light) failure = $"Canvas colour did not change when switching to Light ({dark})";
+        else if (back != dark) failure = "Canvas colour did not return when switching back to Dark";
+        // An element that already exists (like every page) must follow the switch without being recreated.
+        var probe = new System.Windows.Controls.Border();
+        probe.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "StudioCanvasBrush");
+        var text = new System.Windows.Controls.TextBlock { Text = "x" };
+        text.SetResourceReference(System.Windows.Controls.TextBlock.ForegroundProperty, "TextFillColorPrimaryBrush");
+        var panel = new System.Windows.Controls.StackPanel();
+        var probe2 = new System.Windows.Controls.Border();
+        probe2.SetResourceReference(System.Windows.Controls.Border.BackgroundProperty, "TextFillColorPrimaryBrush");
+        panel.Children.Add(probe); panel.Children.Add(text); panel.Children.Add(probe2);
+        var host = new System.Windows.Window { Content = panel };   // never shown: only receives resource-change notifications
+        System.Windows.Media.Color ProbeColor() => ((System.Windows.Media.SolidColorBrush)probe.Background).Color;
+        System.Windows.Media.Color TextColor() => ((System.Windows.Media.SolidColorBrush)text.Foreground).Color;
+        var probeDark = ProbeColor(); var textDark = TextColor();
+        ThemeService.ApplyEffective("Light");
+        if (ProbeColor() == probeDark) failure ??= $"Existing element kept the dark canvas colour ({probeDark}) after switching to Light";
+        if (((System.Windows.Media.SolidColorBrush)probe2.Background).Color == textDark) failure ??= "Existing element kept a WPF-UI theme colour after switching to Light";
+        if (TextColor() == textDark) failure ??= $"Existing text kept the dark-theme colour ({textDark}) after switching to Light";
+        ThemeService.ApplyEffective("Dark");
+        if (ProbeColor() != probeDark) failure ??= "Existing element did not return to the dark colour";
+        host.Close();
+        ThemeService.ApplyEffective("HighContrast");
+        if (app.Resources["StudioSurfaceBrush"] == null) failure ??= "High contrast palette lacks the surface role";
+
+            ThemeService.ApplyEffective("Dark");
+        }
+        catch (Exception ex) { failure ??= ex.ToString(); }
+        return failure;
     }
 
     public static async Task RunTrimTimelineAsync(string root, string ffmpegPath, DependencyService dependency, string videoWithAudio, string videoWithoutAudio)

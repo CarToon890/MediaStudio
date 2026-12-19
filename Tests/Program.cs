@@ -96,7 +96,7 @@ try
     await Release130Regression.RunHistoryAsync(root);
     Release130Regression.RunPaletteConsistency();
     Release130Regression.RunThemeChoice(root);
-    Release130Regression.RunThemeApply();
+    if (args.Contains("--core-only")) Release130Regression.RunThemeApply();
     await TrimAccuracyRegression.RunAsync(root, ffmpegPath, dependency);
     TrimmerShortcutRegression.Run();
 

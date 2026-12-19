@@ -22,6 +22,8 @@ internal static class UiRegression
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.Resources = new ResourceDictionary { Source = new Uri("pack://application:,,,/MediaStudio;component/Themes/StudioResources.xaml") };
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            Check(Release130Regression.ThemeSwitchProblem(app) == null, "Theme switch must reach existing elements");
+            Console.WriteLine("PASS: switching theme changes the colours views look up (dark, light, high contrast)");
             Dispatcher.CurrentDispatcher.BeginInvoke(new Action(async () =>
             {
                 MediaStudio.MainWindow? window = null;
