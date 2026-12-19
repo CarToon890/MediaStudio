@@ -56,6 +56,18 @@ public class SettingsViewModel : ObservableObject
         }
     }
 
+    private bool _watchClipboardLinks;
+    public bool WatchClipboardLinks
+    {
+        get => _watchClipboardLinks;
+        set
+        {
+            if (!SetProperty(ref _watchClipboardLinks, value)) return;
+            _settingsService.Settings.WatchClipboardLinks = value;
+            _settingsService.SaveSettings();
+        }
+    }
+
     private string _engineStatus = "กำลังตรวจสอบ...";
     public string EngineStatus { get => _engineStatus; set => SetProperty(ref _engineStatus, value); }
     public string EngineActionLabel => _dependencyService.IsReady
@@ -111,6 +123,7 @@ public class SettingsViewModel : ObservableObject
         settingsService.OutputDirectoryChanged += () => OnPropertyChanged(nameof(DownloadPath));
         _enableHardwareAcceleration = _settingsService.Settings.EnableHardwareAcceleration;
         _autoUpdateYtDlp = _settingsService.Settings.AutoUpdateYtDlp;
+        _watchClipboardLinks = _settingsService.Settings.WatchClipboardLinks;
 
         BrowseDownloadFolderCommand = OutputLocation.BrowseCommand;
         OpenDownloadFolderCommand = OutputLocation.OpenCommand;

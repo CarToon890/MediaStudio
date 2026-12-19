@@ -13,6 +13,8 @@ public class AppSettings
     public string PreferredAudioFormat { get; set; } = "MP3";
     /// <summary>Check for a newer yt-dlp at startup and install it into the user profile (no admin rights).</summary>
     public bool AutoUpdateYtDlp { get; set; } = true;
+    /// <summary>When the window is activated and the clipboard holds a video link, offer to download it.</summary>
+    public bool WatchClipboardLinks { get; set; } = true;
     public bool HasCompletedOnboarding { get; set; }
     public bool HasSeenEnginePrompt { get; set; }
     public string LastVisitedTab { get; set; } = "Home";

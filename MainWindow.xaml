@@ -328,6 +328,26 @@
                 BorderBrush="{StaticResource StudioBorderSubtleBrush}"
                 Padding="16,8">
             <StackPanel>
+                <Border Background="{StaticResource StudioCanvasBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,8"
+                        Visibility="{Binding HasClipboardLink, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <ui:TextBlock Text="พบลิงก์วิดีโอในคลิปบอร์ด ต้องการโหลดไหม?" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding ClipboardLink}" TextTrimming="CharacterEllipsis" Style="{StaticResource SecondaryText}"
+                                       AutomationProperties.Name="ลิงก์ในคลิปบอร์ด" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <ui:Button MinHeight="34" CornerRadius="8" Appearance="Primary" Content="โหลด" Margin="0,0,8,0"
+                                       Command="{Binding AcceptClipboardLinkCommand}" FocusVisualStyle="{StaticResource KeyboardFocus}" />
+                            <ui:Button MinHeight="34" CornerRadius="8" Content="ไม่ต้อง"
+                                       Command="{Binding DismissClipboardLinkCommand}" FocusVisualStyle="{StaticResource KeyboardFocus}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
                 <ui:TextBlock Text="{Binding Workspace.PersistenceWarning}"
                               TextWrapping="Wrap"
                               Foreground="{StaticResource StudioAmberBrush}"

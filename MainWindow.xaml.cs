@@ -25,6 +25,7 @@ public partial class MainWindow : FluentWindow
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(() => FitWorkArea(false)));
         SystemParameters.StaticPropertyChanged += OnDisplaySettingsChanged;
         Closed += (_, _) => SystemParameters.StaticPropertyChanged -= OnDisplaySettingsChanged;
+        Activated += (_, _) => viewModel.CheckClipboard();
         Loaded += async (_, _) => await viewModel.InitializeOnStartupAsync();
     }
     protected override void OnClosing(System.ComponentModel.CancelEventArgs e)

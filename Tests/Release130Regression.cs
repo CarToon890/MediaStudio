@@ -53,6 +53,58 @@ public static class Release130Regression
         Console.WriteLine("PASS: Discord/LINE presets configure size-targeted compression");
     }
 
+    public static async Task RunClipboardAsync(string root, FFmpegService ffmpeg, DependencyService dependency)
+    {
+        foreach (var good in new[] { "https://www.youtube.com/watch?v=abc", " https://youtu.be/abc \n", "https://m.facebook.com/watch/?v=1", "https://x.com/u/status/1" })
+            Check(MediaStudio.ViewModels.MainViewModel.TryGetVideoLink(good, out var u) && u == good.Trim(), "Video link accepted: " + good);
+        foreach (var bad in new[] { null, "", "hello https://youtu.be/abc", "https://example.com/video", "https://evilyoutube.com/x", "ftp://youtube.com/x", "https://user:pw@youtube.com/x", "youtube.com/watch", new string('a', 3000) })
+            Check(!MediaStudio.ViewModels.MainViewModel.TryGetVideoLink(bad, out _), "Not a video link: " + (bad?.Length > 60 ? "long" : bad));
+
+        var data = Path.Combine(root, "clipboard");
+        Directory.CreateDirectory(data);
+        var settings = new SettingsService(data);
+        var workspace = new MediaWorkspace(Path.Combine(data, "w.json"));
+        var yt = new YtDlpService(dependency);
+        var downloader = new MediaStudio.ViewModels.DownloaderViewModel(yt, settings, dependency, workspace);
+        var settingsVm = new MediaStudio.ViewModels.SettingsViewModel(settings, dependency, new AskUpdate(() => false), new AppUpdateService());
+        var vm = new MediaStudio.ViewModels.MainViewModel(new MediaStudio.ViewModels.HomeViewModel(workspace), downloader,
+            new MediaStudio.ViewModels.ConverterViewModel(ffmpeg, settings, dependency, workspace),
+            new MediaStudio.ViewModels.TrimmerViewModel(ffmpeg, settings, dependency, workspace),
+            new MediaStudio.ViewModels.AudioTrimmerViewModel(ffmpeg, settings, dependency, workspace),
+            new MediaStudio.ViewModels.WorkspaceViewModel(workspace), settingsVm, dependency, settings, workspace, new AskUpdate(() => false));
+        var clip = "https://www.youtube.com/watch?v=abc";
+        vm.ClipboardTextReader = () => clip;
+        Check(dependency.IsReady && vm.EnginesReady, "engines are ready for the clipboard check");
+
+        settings.Settings.WatchClipboardLinks = false;
+        vm.CheckClipboard();
+        Check(!vm.HasClipboardLink, "Switched off: the clipboard is not offered");
+        settings.Settings.WatchClipboardLinks = true;
+        vm.CheckClipboard();
+        Check(vm.HasClipboardLink && vm.ClipboardLink == clip, "A video link in the clipboard is offered");
+        vm.DismissClipboardLinkCommand.Execute(null);
+        vm.CheckClipboard();
+        Check(!vm.HasClipboardLink, "A dismissed link is not offered again");
+        clip = "https://youtu.be/second";
+        vm.CheckClipboard();
+        Check(vm.HasClipboardLink && vm.ClipboardLink == clip, "A different link is offered");
+        vm.CheckClipboard();
+        vm.DismissClipboardLinkCommand.Execute(null);
+        clip = "https://www.youtube.com/watch?v=abc";
+        vm.CheckClipboard();
+        Check(!vm.HasClipboardLink, "Going back to an earlier link does not ask again");
+        clip = "https://youtu.be/third";
+        downloader.UrlInput = clip;
+        vm.CheckClipboard();
+        Check(!vm.HasClipboardLink, "A link already in the download box is not offered");
+        clip = "https://youtu.be/fourth";
+        vm.CheckClipboard();
+        await Task.Yield();
+        Check(vm.HasClipboardLink, "Offer is shown for a new link");
+        Check(new AppSettings().WatchClipboardLinks, "Clipboard offer defaults to on");
+        Console.WriteLine("PASS: clipboard video link offer (host filter, once per link, off switch)");
+    }
+
     // --- yt-dlp automatic update (fake GitHub; the "engine" is a tiny real executable copied from System32) ---
     public static async Task RunYtDlpUpdateAsync(string root)
     {

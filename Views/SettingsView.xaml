@@ -83,6 +83,24 @@
                     </Grid>
                 </Border>
 
+                <!-- Clipboard link offer -->
+                <Border Style="{StaticResource Surface}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <ui:TextBlock TextWrapping="Wrap" Text="ถามเมื่อพบลิงก์วิดีโอในคลิปบอร์ด" FontSize="15" FontWeight="SemiBold" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="เมื่อกลับมาที่หน้าต่างโปรแกรม ถ้าคลิปบอร์ดมีลิงก์จากเว็บวิดีโอที่รู้จัก (เช่น YouTube, TikTok, Facebook) จะขึ้นแถบถามว่าต้องการโหลดไหม โปรแกรมอ่านเฉพาะตอนนั้น ไม่เก็บหรือส่งข้อความในคลิปบอร์ดไปที่ใด และไม่ถามซ้ำลิงก์เดิม"
+                                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="2" IsChecked="{Binding WatchClipboardLinks}" OnContent="เปิด" OffContent="ปิด" VerticalAlignment="Center"
+                                         AutomationProperties.Name="ถามเมื่อพบลิงก์วิดีโอในคลิปบอร์ด" />
+                    </Grid>
+                </Border>
+
                 <!-- 3. Engine Status Card -->
                 <Border Style="{StaticResource Surface}">
                     <Grid>

@@ -76,6 +76,61 @@ public sealed class MainViewModel : ObservableObject
     };
     public string DownloaderNavTitle => DownloaderVm.ActiveDownloadsCount > 0 ? $"ดาวน์โหลด ({DownloaderVm.ActiveDownloadsCount})" : "ดาวน์โหลด";
     public string ConverterNavTitle => ConverterVm.ActiveConversionsCount > 0 ? $"แปลงไฟล์ ({ConverterVm.ActiveConversionsCount})" : "แปลงไฟล์";
+    // --- clipboard video link offer ---
+    // yt-dlp supports far more sites than this, but offering for every copied URL would be noise. Extend the list as needed.
+    private static readonly string[] VideoHosts =
+    {
+        "youtube.com", "youtu.be", "tiktok.com", "facebook.com", "fb.watch", "instagram.com", "twitter.com", "x.com",
+        "vimeo.com", "twitch.tv", "dailymotion.com", "bilibili.com", "b23.tv", "reddit.com", "soundcloud.com", "nicovideo.jp", "streamable.com"
+    };
+    private readonly HashSet<string> _offeredLinks = new(StringComparer.OrdinalIgnoreCase);
+    private string _clipboardLink = string.Empty;
+    public string ClipboardLink { get => _clipboardLink; private set { if (SetProperty(ref _clipboardLink, value)) OnPropertyChanged(nameof(HasClipboardLink)); } }
+    public bool HasClipboardLink => !string.IsNullOrEmpty(ClipboardLink);
+    public Func<string?> ClipboardTextReader { get; set; } = ReadClipboardText;
+    public IRelayCommand AcceptClipboardLinkCommand { get; }
+    public IRelayCommand DismissClipboardLinkCommand { get; }
+
+    public static bool TryGetVideoLink(string? text, out string url)
+    {
+        url = string.Empty;
+        var candidate = text?.Trim();
+        if (string.IsNullOrEmpty(candidate) || candidate.Length > 2048 || candidate.Any(char.IsWhiteSpace)) return false;
+        if (!YtDlpService.IsWebUrl(candidate) || !Uri.TryCreate(candidate, UriKind.Absolute, out var uri)) return false;
+        var host = uri.Host.ToLowerInvariant();
+        if (!VideoHosts.Any(d => host == d || host.EndsWith("." + d, StringComparison.Ordinal))) return false;
+        url = candidate;
+        return true;
+    }
+
+    private static string? ReadClipboardText()
+    {
+        try { return System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : null; }
+        catch { return null; } // clipboard locked by another app
+    }
+
+    /// <summary>Called when the window is activated. Each link is offered once; dismissing or accepting never asks about it again.</summary>
+    public void CheckClipboard()
+    {
+        if (!_settings.Settings.WatchClipboardLinks || !EnginesReady || _dependencies.Operations.IsMaintenance) return;
+        if (!TryGetVideoLink(ClipboardTextReader(), out var link)) return;
+        if (HasClipboardLink || _offeredLinks.Contains(link)) return;
+        if (string.Equals(DownloaderVm.UrlInput?.Trim(), link, StringComparison.OrdinalIgnoreCase)) return;
+        if (_offeredLinks.Count >= 100) _offeredLinks.Clear();
+        _offeredLinks.Add(link);
+        ClipboardLink = link;
+    }
+
+    private async Task AcceptClipboardLinkAsync()
+    {
+        var link = ClipboardLink;
+        ClipboardLink = string.Empty;
+        if (string.IsNullOrEmpty(link)) return;
+        Navigate("Downloader");
+        DownloaderVm.UrlInput = link;
+        await DownloaderVm.FetchInfoCommand.ExecuteAsync(null);
+    }
+
     public IRelayCommand<string> NavigateCommand { get; }
     public IAsyncRelayCommand SetupEnginesCommand { get; }
 
@@ -105,6 +160,8 @@ public sealed class MainViewModel : ObservableObject
 
         NavigateCommand = new RelayCommand<string>(Navigate);
         SetupEnginesCommand = new AsyncRelayCommand(ConfirmAndSetupEnginesAsync);
+        AcceptClipboardLinkCommand = new AsyncRelayCommand(AcceptClipboardLinkAsync);
+        DismissClipboardLinkCommand = new RelayCommand(() => ClipboardLink = string.Empty);
         HomeVm.NavigationRequested += Navigate;
         workspace.TransferRequested += OnTransferRequested;
         dependencies.DownloadProgressChanged += (name, progress) =>
