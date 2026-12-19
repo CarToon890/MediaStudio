@@ -132,3 +132,14 @@ It does not download personal media, play audio or open windows.
 - **Target-size compression**: bitrate budget maths (audio reserved only when present, impossible targets reported, no guessed duration), and real noise-source clips with and without audio, MP4 and MKV, that must end up at or under 1 MB. An unknown clip length must fail a size-targeted job with a message and write nothing, while a conversion with no size target still runs.
 
 The check writes to the real `Downloads\MediaStudio` folder only to verify the fallback location exists; it creates no files there.
+
+### Interface checks (release/1.3.0)
+
+Also part of `Release130Regression.cs` and `UiRegression.cs`:
+
+- **Themes**: palettes share the same role keys with no hard-coded colours in views, light text/background contrast is at least 4.5:1, and a live theme switch really changes existing elements (core mode runs a headless probe; the full run switches the real window).
+- **Navigation**: the "Files" menu item remembers its last tab; every page is captured in dark, light and high-contrast themes at several window sizes and DPI scales.
+- **Trim strip**: handle size and keyboard maths, time formatting, real key presses on the control, and the screen-reader range value.
+- **Motion**: durations stay within 150-250 ms, motion can be switched off, and a run with motion on ends with pages fully visible and buttons back at normal size.
+- **Downloader**: automatic fetch after a paste happens once and never doubles a manual fetch, resolutions the clip lacks are greyed out (and every one stays open when sizes are unknown or the fetch failed), and a failed fetch offers retry. Tests use a fake yt-dlp; nothing touches the network.
+- **Pages**: the converter summary line, and no how-to expanders on the tool pages.

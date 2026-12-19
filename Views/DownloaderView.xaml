@@ -8,45 +8,47 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
-        <!-- Link bar stays on screen while the rest scrolls -->
-        <StackPanel Grid.Row="0" Margin="24,24,24,0">
-            <TextBlock Text="ดาวน์โหลดมีเดีย" Style="{StaticResource PageTitle}" />
-            <TextBlock Text="วางลิงก์ ตรวจชื่อและคุณภาพ แล้วดาวน์โหลดไปยังโฟลเดอร์ที่เลือก"
-                       Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,14" />
-            <!-- Step 1: URL Input -->
-            <Border Style="{StaticResource Surface}" Margin="0,0,0,8">
-                <StackPanel>
+        <!-- Link bar stays on screen while the rest scrolls; kept to one row so small windows keep room for the page -->
+        <StackPanel Grid.Row="0" Margin="24,20,24,0">
+        <TextBlock Text="ดาวน์โหลดมีเดีย" Style="{StaticResource PageTitle}" Margin="0,0,0,10" />
+        <Border Style="{StaticResource Surface}" Margin="0,0,0,8" Padding="16,12">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
                     <ui:TextBox x:Name="UrlTextBox" Text="{Binding UrlInput, UpdateSourceTrigger=PropertyChanged}"
-                                AutomationProperties.Name="ลิงก์วิดีโอ" PlaceholderText="https://…">
+                                AutomationProperties.Name="ลิงก์วิดีโอ" PlaceholderText="วางลิงก์วิดีโอที่นี่ https://…" VerticalAlignment="Center">
                         <ui:TextBox.InputBindings>
                             <KeyBinding Key="Return" Command="{Binding FetchInfoCommand}" />
                         </ui:TextBox.InputBindings>
                     </ui:TextBox>
-                    <TextBlock Text="{Binding UrlError}" Margin="0,8,0,0" Foreground="{DynamicResource StudioAmberBrush}"
-                               Visibility="{Binding HasUrlError, Converter={StaticResource BooleanToVisibilityConverter}}"
-                               AutomationProperties.LiveSetting="Polite" />
-                    <WrapPanel Margin="0,12,0,0">
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0" VerticalAlignment="Center">
                         <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
                                    Content="วางลิงก์" Icon="{ui:SymbolIcon Symbol=ClipboardPaste20}"
                                    Command="{Binding PasteClipboardCommand}" Margin="0,0,8,0" />
                         <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
                                    Content="ดึงข้อมูล" Icon="{ui:SymbolIcon Symbol=Search20}"
-                                   Appearance="Primary" Command="{Binding FetchInfoCommand}" Margin="0,0,8,0" />
-                        <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                   Appearance="Primary" Command="{Binding FetchInfoCommand}" />
+                        <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}" Margin="8,0,0,0"
                                    Content="ลองใหม่" Icon="{ui:SymbolIcon Symbol=ArrowClockwise20}"
                                    Command="{Binding FetchInfoCommand}" AutomationProperties.Name="ดึงข้อมูลลิงก์ใหม่อีกครั้ง"
                                    Visibility="{Binding HasFetchError, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    </WrapPanel>
-                    <ProgressBar IsIndeterminate="True" Height="4" Margin="0,12,0,0"
-                                 Visibility="{Binding IsLoadingInfo, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource SecondaryText}" Margin="0,12,0,0"
-                               AutomationProperties.LiveSetting="Polite" />
-                </StackPanel>
-            </Border>
-
+                    </StackPanel>
+                </Grid>
+                <TextBlock Text="{Binding UrlError}" Margin="0,8,0,0" Foreground="{DynamicResource StudioAmberBrush}"
+                           Visibility="{Binding HasUrlError, Converter={StaticResource BooleanToVisibilityConverter}}"
+                           AutomationProperties.LiveSetting="Polite" />
+                <ProgressBar IsIndeterminate="True" Height="4" Margin="0,8,0,0"
+                             Visibility="{Binding IsLoadingInfo, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                <TextBlock Text="{Binding StatusText}" Style="{StaticResource SecondaryText}" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"
+                           AutomationProperties.LiveSetting="Polite" />
+            </StackPanel>
+        </Border>
         </StackPanel>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <StackPanel Margin="24,8,24,24">
+        <StackPanel Margin="24,0,24,24">
 
             <!-- Step 2: Review & Configure -->
             <Border x:Name="ReviewPanel" Style="{StaticResource Surface}"
