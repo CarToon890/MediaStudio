@@ -136,6 +136,19 @@ internal static class UiRegression
                             CheckHorizontalBounds(window);
                             if (page is "Workspace" or "History")
                                 Check(Descendants(window).OfType<MediaStudio.Views.FilesTabs>().Any(x => x.IsVisible), $"Files tabs are shown on {page} at {size.Name}");
+                            if (page == "Trimmer" && size.Name is "1366-150" or "1920-150")
+                            {
+                                var captureStrip = Descendants(window).OfType<MediaStudio.Views.TrimTimeline>().First(x => x.IsVisible);
+                                captureStrip.ShowLabels = true;
+                                var scroller = Descendants(window).OfType<ScrollViewer>().First(x => x.IsVisible && x.ScrollableHeight > 0 && Descendants(x).Contains(captureStrip));
+                                captureStrip.BringIntoView();
+                                scroller.ScrollToEnd();
+                                await Flush();
+                                Capture(window, Path.Combine(capture, size.Name + "-Trimmer-strip.png"), size.Scale, size.Width, size.Height);
+                                scroller.ScrollToTop();
+                                captureStrip.ShowLabels = false;
+                                await Flush();
+                            }
                             if (page == "Trimmer")
                             {
                                 var strip = Descendants(window).OfType<MediaStudio.Views.TrimTimeline>().FirstOrDefault(x => x.IsVisible);

@@ -79,7 +79,7 @@
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" MinHeight="280" />
+                            <RowDefinition Height="*" MinHeight="200" />
                         </Grid.RowDefinitions>
 
                         <!-- Monitor Header with Single Timecode Badge -->
@@ -102,7 +102,7 @@
                         </Grid>
 
                         <!-- Player Screen (Flexible Height) -->
-                        <Border Grid.Row="1" Background="{DynamicResource StudioMediaBackdropBrush}" CornerRadius="10" MinHeight="280"
+                        <Border Grid.Row="1" Background="{DynamicResource StudioMediaBackdropBrush}" CornerRadius="10" MinHeight="200"
                                 BorderBrush="{DynamicResource StudioBorderSubtleBrush}" BorderThickness="1" ClipToBounds="True">
                             <Grid>
                                 <MediaElement x:Name="PreviewPlayer"

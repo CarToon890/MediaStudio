@@ -42,6 +42,9 @@ public sealed class TrimTimeline : FrameworkElement
     /// <summary>Asks the host to show the frame at this time (playhead moved, or a handle is being dragged).</summary>
     public event Action<double>? SeekRequested;
     public bool IsDragging => _drag.HasValue;
+    /// <summary>Keeps both time labels visible (used by the UI captures; normally they show while dragging or focused).</summary>
+    public bool ShowLabels { get => _showLabels; set { _showLabels = value; InvalidateVisual(); } }
+    private bool _showLabels;
 
     private TrimTimelineMath.Part? _drag;
     /// <summary>The handle the keyboard controls (Tab moves start → end). Body means the playhead.</summary>
@@ -166,8 +169,8 @@ public sealed class TrimTimeline : FrameworkElement
             var hx = _keyPart == TrimTimelineMath.Part.Start ? startX - vw : endX;
             dc.DrawRoundedRectangle(null, FocusPen, new Rect(hx - 2, -1, vw + 4, h + 2), 7, 7);
         }
-        var showStart = _drag == TrimTimelineMath.Part.Start || (IsKeyboardFocused && _keyPart == TrimTimelineMath.Part.Start);
-        var showEnd = _drag == TrimTimelineMath.Part.End || (IsKeyboardFocused && _keyPart == TrimTimelineMath.Part.End);
+        var showStart = ShowLabels || _drag == TrimTimelineMath.Part.Start || (IsKeyboardFocused && _keyPart == TrimTimelineMath.Part.Start);
+        var showEnd = ShowLabels || _drag == TrimTimelineMath.Part.End || (IsKeyboardFocused && _keyPart == TrimTimelineMath.Part.End);
         if (showStart) DrawLabel(dc, TrimTimelineMath.FormatTime(Start), startX - vw / 2, w, h);
         if (showEnd) DrawLabel(dc, TrimTimelineMath.FormatTime(End), endX + vw / 2, w, h);
 
