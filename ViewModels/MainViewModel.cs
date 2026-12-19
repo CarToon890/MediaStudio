@@ -20,6 +20,9 @@ public sealed class MainViewModel : ObservableObject
     public OutputLocationViewModel OutputLocation { get; }
     private bool _isCompactNavigation;
     public bool IsCompactNavigation { get => _isCompactNavigation; set { if (SetProperty(ref _isCompactNavigation, value)) OnPropertyChanged(nameof(NavigationWidth)); } }
+    private bool _isShortWindow;
+    /// <summary>True when the window is short (small screen or high scaling); the sidebar then uses slimmer rows.</summary>
+    public bool IsShortWindow { get => _isShortWindow; set => SetProperty(ref _isShortWindow, value); }
     public double NavigationWidth => IsCompactNavigation ? 64 : 232;
     public HomeViewModel HomeVm { get; }
     public DownloaderViewModel DownloaderVm { get; }

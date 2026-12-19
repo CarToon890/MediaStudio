@@ -90,7 +90,7 @@ internal static class UiRegression
                         window.Width = size.Width; window.Height = size.Height;
                         await Flush();
                         Check(vm.IsCompactNavigation == (window.ActualWidth < 1100), "Native compact navigation breakpoint");
-                        vm.IsCompactNavigation = size.Width < 1100;
+                        vm.IsCompactNavigation = size.Width < 1100; vm.IsShortWindow = size.Height < 600;
                         foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })
                         {
                             vm.CurrentTab = page;
@@ -128,7 +128,7 @@ internal static class UiRegression
                         window.Width = size.Width; window.Height = size.Height;
                         await Flush();
                         Check(vm.IsCompactNavigation == (window.ActualWidth < 1100), "Native compact navigation breakpoint");
-                        vm.IsCompactNavigation = size.Width < 1100;
+                        vm.IsCompactNavigation = size.Width < 1100; vm.IsShortWindow = size.Height < 600;
                         foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })
                         {
                             vm.CurrentTab = page;
@@ -193,7 +193,7 @@ internal static class UiRegression
                         MediaStudio.Services.ThemeService.ApplyEffective(theme);
                         foreach (var size in matrix.Where(x => x.Name is "1366-150" or "1920-150" or "minimum"))
                         {
-                            vm.IsCompactNavigation = size.Width < 1100;
+                            vm.IsCompactNavigation = size.Width < 1100; vm.IsShortWindow = size.Height < 600;
                             window.Width = size.Width; window.Height = size.Height;
                             await Flush();
                             foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })

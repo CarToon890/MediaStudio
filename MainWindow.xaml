@@ -66,11 +66,11 @@
                         </StackPanel>
 
                         <!-- Home -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Home"
                                    Style="{StaticResource NavButton}" Tag="Home"
                                    ToolTip="หน้าเริ่มต้น" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="หน้าเริ่มต้น"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -88,11 +88,11 @@
                                    Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
 
                         <!-- Downloader -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Downloader"
                                    Style="{StaticResource NavButton}" Tag="Downloader"
                                    ToolTip="{Binding DownloaderNavTitle}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding DownloaderNavTitle}"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                    IsEnabled="{Binding EnginesReady}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -120,11 +120,11 @@
                         </ui:Button>
 
                         <!-- Converter -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Converter"
                                    Style="{StaticResource NavButton}" Tag="Converter"
                                    ToolTip="{Binding ConverterNavTitle}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding ConverterNavTitle}"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                    IsEnabled="{Binding EnginesReady}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -152,11 +152,11 @@
                         </ui:Button>
 
                         <!-- Video Trimmer -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Trimmer"
                                    Style="{StaticResource NavButton}" Tag="Trimmer"
                                    ToolTip="ตัดวิดีโอ" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="ตัดวิดีโอ"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                    IsEnabled="{Binding EnginesReady}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -170,11 +170,11 @@
                         </ui:Button>
 
                         <!-- Audio Trimmer -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="AudioTrimmer"
                                    Style="{StaticResource NavButton}" Tag="AudioTrimmer"
                                    ToolTip="ตัดและปรับเสียง" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="ตัดและปรับเสียง"
-                                   Padding="10,9" Margin="0,0,0,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                   Margin="0,0,0,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                    IsEnabled="{Binding EnginesReady}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -191,11 +191,11 @@
 
 
                         <!-- Files: library and download history -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Files"
                                    Style="{StaticResource NavButton}" Tag="Files"
                                    ToolTip="ไฟล์ของฉัน" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="ไฟล์ของฉัน"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -212,11 +212,11 @@
                 </ScrollViewer>
                 <StackPanel Grid.Row="1" Margin="0,8,0,0">
                         <!-- Settings -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Settings"
                                    Style="{StaticResource NavButton}" Tag="Settings"
                                    ToolTip="ตั้งค่า" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="ตั้งค่า"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />

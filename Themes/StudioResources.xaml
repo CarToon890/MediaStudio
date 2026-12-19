@@ -102,7 +102,14 @@
     <Style x:Key="NavButton" TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
         <Setter Property="Appearance" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="10,9" />
         <Style.Triggers>
+            <!-- A short window gets slimmer rows so every menu item stays reachable without scrolling the sidebar -->
+            <DataTrigger Binding="{Binding DataContext.IsShortWindow, RelativeSource={RelativeSource AncestorType=ui:FluentWindow}}" Value="True">
+                <Setter Property="MinHeight" Value="30" />
+                <Setter Property="Padding" Value="10,4" />
+            </DataTrigger>
             <DataTrigger Value="True">
                 <DataTrigger.Binding>
                     <MultiBinding Converter="{StaticResource TabMatchesConverter}">

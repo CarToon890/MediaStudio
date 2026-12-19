@@ -20,7 +20,7 @@ public partial class MainWindow : FluentWindow
         _confirmation = confirmation;
         DataContext = viewModel;
         InitializeComponent();
-        SizeChanged += (_, _) => viewModel.IsCompactNavigation = ActualWidth < 1100;
+        SizeChanged += (_, _) => { viewModel.IsCompactNavigation = ActualWidth < 1100; viewModel.IsShortWindow = ActualHeight < 600; };
         SourceInitialized += (_, _) => FitWorkArea();
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(() => FitWorkArea(false)));
         SystemParameters.StaticPropertyChanged += OnDisplaySettingsChanged;
