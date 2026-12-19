@@ -75,10 +75,16 @@
                     <Border CornerRadius="10" BorderBrush="{DynamicResource StudioBorderSubtleBrush}" BorderThickness="1"
                             Background="{DynamicResource StudioInsetBrush}" ClipToBounds="True" Margin="0,4,0,14">
                         <ScrollViewer x:Name="WaveformScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                            <Grid x:Name="WaveformHost" MinWidth="600" Height="230" Background="{DynamicResource StudioInsetBrush}" ClipToBounds="True"
-                                  MouseLeftButtonDown="WaveformHost_MouseLeftButtonDown" MouseMove="WaveformHost_MouseMove" MouseLeftButtonUp="WaveformHost_MouseLeftButtonUp">
-                                <Canvas x:Name="WaveformCanvas" Height="230" />
-                                <Canvas x:Name="WaveformOverlay" Height="230" IsHitTestVisible="False" />
+                            <Grid x:Name="WaveformHost" MinWidth="600" Height="150" Background="{DynamicResource StudioInsetBrush}" ClipToBounds="True">
+                                <!-- Same strip as the video trimmer (big handles, keyboard control, time pill); waveform only, with a time ruler -->
+                                <views:TrimTimeline x:Name="Timeline" Margin="0,6" Height="138"
+                                                    AutomationProperties.Name="แถบตัดเสียง ลากที่จับสีเหลืองเพื่อเลือกช่วงที่เก็บไว้ กด Tab เพื่อเลือกจุดเริ่มหรือจุดสิ้นสุดแล้วใช้ลูกศรปรับทีละ 0.1 วินาที"
+                                                    Duration="{Binding TotalSeconds}"
+                                                    Start="{Binding StartSeconds, Mode=TwoWay}"
+                                                    End="{Binding EndSeconds, Mode=TwoWay}"
+                                                    Position="{Binding CurrentPositionSeconds, Mode=OneWay}"
+                                                    Peaks="{Binding WaveformPeaks}"
+                                                    IsEnabled="{Binding HasLoadedFile}" />
                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                             Visibility="{Binding HasLoadedFile, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                                     <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource StudioSurfaceElevatedBrush}" HorizontalAlignment="Center">

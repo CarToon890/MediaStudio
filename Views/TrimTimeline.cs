@@ -23,7 +23,7 @@ public sealed class TrimTimeline : FrameworkElement
     public static readonly DependencyProperty EndProperty = Register(nameof(End), 0d, true, bindsTwoWay: true);
     public static readonly DependencyProperty PositionProperty = Register(nameof(Position), 0d, true);
     public static readonly DependencyProperty PeaksProperty = DependencyProperty.Register(nameof(Peaks), typeof(IReadOnlyList<double>), typeof(TrimTimeline),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, (d, e) => ((TrimTimeline)d).OnPeaksChanged(e.OldValue, e.NewValue)));
     public static readonly DependencyProperty ThumbnailsProperty = DependencyProperty.Register(nameof(Thumbnails), typeof(IReadOnlyList<byte[]?>), typeof(TrimTimeline),
         new FrameworkPropertyMetadata(null, (d, _) => ((TrimTimeline)d).DecodeThumbnails()));
 
@@ -55,12 +55,35 @@ public sealed class TrimTimeline : FrameworkElement
     private static readonly Brush Dim = Freeze(new SolidColorBrush(Color.FromArgb(165, 0, 0, 0)));
     private static readonly Brush Back = Freeze(new SolidColorBrush(Color.FromRgb(11, 15, 23)));
     private static readonly Brush Wave = Freeze(new SolidColorBrush(Color.FromArgb(215, 255, 255, 255)));
+    private static readonly Brush AudioWave = Freeze(new SolidColorBrush(Color.FromRgb(110, 168, 230)));
+    private static readonly Brush RulerText = Freeze(new SolidColorBrush(Color.FromRgb(178, 178, 172)));
+    private static readonly Pen RulerPen = FreezePen(new Pen(Freeze(new SolidColorBrush(Color.FromRgb(110, 110, 104))), 1));
     private static readonly Brush Grip = Freeze(new SolidColorBrush(Color.FromRgb(60, 50, 0)));
     private static readonly Brush LabelBack = Freeze(new SolidColorBrush(Color.FromArgb(235, 20, 20, 18)));
     private static readonly Typeface LabelFont = new("Consolas");
     private static readonly Pen FocusPen = new(Freeze(new SolidColorBrush(Color.FromRgb(120, 170, 255))), 1.5);
 
     static TrimTimeline() { FocusPen.Freeze(); }
+
+    private static Pen FreezePen(Pen p) { p.Freeze(); return p; }
+
+    /// <summary>Time ticks along the top of an audio strip, spaced at a round number of seconds (1, 2, 5, 10 ... times a power of ten).</summary>
+    private void DrawRuler(DrawingContext dc, double left, double width, double h, double total, double rulerHeight)
+    {
+        var rawStep = total / Math.Max(3, (int)(width / 110));
+        var magnitude = Math.Pow(10, Math.Floor(Math.Log10(Math.Max(rawStep, 0.001))));
+        var normalized = rawStep / magnitude;
+        var step = (normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10) * magnitude;
+        var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        for (var t = 0d; t <= total + step / 2; t += step)
+        {
+            var x = left + Math.Min(1, t / total) * width;
+            dc.DrawLine(RulerPen, new Point(x, rulerHeight - 8), new Point(x, rulerHeight - 1));
+            var label = new FormattedText(TrimTimelineMath.FormatTime(t), CultureInfo.InvariantCulture, FlowDirection.LeftToRight, LabelFont, 10.5, RulerText, dpi);
+            dc.DrawText(label, new Point(Math.Min(x + 3, left + width - label.Width - 2), 3));
+        }
+        dc.DrawLine(RulerPen, new Point(left, rulerHeight), new Point(left + width, rulerHeight));
+    }
 
     public TrimTimeline()
     {
@@ -70,6 +93,15 @@ public sealed class TrimTimeline : FrameworkElement
         MinHeight = 64;
         SnapsToDevicePixels = true;
     }
+
+    private void OnPeaksChanged(object? oldValue, object? newValue)
+    {
+        // A list that fills up after it was bound (the audio waveform) must repaint as it changes.
+        if (oldValue is System.Collections.Specialized.INotifyCollectionChanged oldList) oldList.CollectionChanged -= OnPeaksCollectionChanged;
+        if (newValue is System.Collections.Specialized.INotifyCollectionChanged newList) newList.CollectionChanged += OnPeaksCollectionChanged;
+    }
+
+    private void OnPeaksCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e) => InvalidateVisual();
 
     private static Brush Freeze(Brush b) { b.Freeze(); return b; }
 
@@ -131,20 +163,25 @@ public sealed class TrimTimeline : FrameworkElement
             }
         }
 
-        // Waveform along the bottom, over the frames
+        // Waveform: along the bottom over the frames (video), or centred under a time ruler when there are no frames (audio)
         var peaks = Peaks;
+        var audioOnly = _frames.Count == 0;
+        const double rulerHeight = 22;
+        if (audioOnly && hasClip) DrawRuler(dc, trackLeft, trackWidth, h, total, rulerHeight);
         if (peaks is { Count: > 0 })
         {
             var bars = (int)Math.Max(1, Math.Floor(trackWidth / 3));
-            var maxHeight = h * 0.42;
+            var maxHeight = audioOnly ? (h - rulerHeight - 8) : h * 0.42;
+            var centre = audioOnly ? rulerHeight + (h - rulerHeight) / 2 : 0;
             for (var b = 0; b < bars; b++)
             {
                 var from = (int)((long)b * peaks.Count / bars);
                 var to = Math.Max(from + 1, (int)((long)(b + 1) * peaks.Count / bars));
                 var peak = 0d;
                 for (var k = from; k < Math.Min(to, peaks.Count); k++) peak = Math.Max(peak, peaks[k]);
-                var bh = Math.Max(1.5, Math.Min(1, Math.Sqrt(peak)) * maxHeight);
-                dc.DrawRoundedRectangle(Wave, null, new Rect(trackLeft + b * 3, h - 3 - bh, 2, bh), 1, 1);
+                var bh = Math.Max(1.5, Math.Min(1, audioOnly ? peak : Math.Sqrt(peak)) * maxHeight);
+                var bar = audioOnly ? new Rect(trackLeft + b * 3, centre - bh / 2, 2, bh) : new Rect(trackLeft + b * 3, h - 3 - bh, 2, bh);
+                dc.DrawRoundedRectangle(audioOnly ? AudioWave : Wave, null, bar, 1, 1);
             }
         }
         dc.Pop();

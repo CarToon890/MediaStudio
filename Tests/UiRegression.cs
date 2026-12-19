@@ -177,6 +177,13 @@ internal static class UiRegression
                                 var bounds = save.TransformToAncestor(scroller).TransformBounds(new Rect(save.RenderSize));
                                 Check(bounds.Top >= 0 && bounds.Bottom <= scroller.ActualHeight, "Audio save must be reachable by vertical scrolling");
                                 scroller.ScrollToTop();
+                                var audioStrip = (MediaStudio.Views.TrimTimeline)audioView.FindName("Timeline");
+                                audioStrip.ShowLabels = true;
+                                audioStrip.BringIntoView();
+                                await Flush();
+                                Capture(window, Path.Combine(capture, "1366-175-AudioTrimmer-strip.png"), size.Scale, size.Width, size.Height);
+                                audioStrip.ShowLabels = false;
+                                scroller.ScrollToTop();
                             }
                         }
                     }
