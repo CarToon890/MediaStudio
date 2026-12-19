@@ -87,6 +87,7 @@ try
     await PatchSafetyRegression.RunAsync(root, source, dependency);
     await GpuCapabilityRegression.RunAsync(root, source, dependency);
     Release130Regression.RunStorageFallback(root);
+    await Release130Regression.RunShutdownAsync(root, ffmpegPath);
     await TrimAccuracyRegression.RunAsync(root, ffmpegPath, dependency);
     TrimmerShortcutRegression.Run();
 

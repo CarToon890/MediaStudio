@@ -67,6 +67,8 @@ public class DependencyService
     public async Task<bool> EnsureDependenciesAsync(IProgress<string>? progress = null, CancellationToken ct = default,
         EngineSetupMode mode = EngineSetupMode.InstallMissing)
     {
+        using var shutdownLink = CancellationTokenSource.CreateLinkedTokenSource(ct, Operations.ShutdownToken);
+        ct = shutdownLink.Token;
         await _semaphore.WaitAsync(ct);
         try
         {

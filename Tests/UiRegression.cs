@@ -42,7 +42,7 @@ internal static class UiRegression
                     var location = new OutputLocationViewModel(settings);
                     var settingsVm = new SettingsViewModel(settings, dependency, new NoConsent(), new AppUpdateService(), location, gpu);
                     var vm = new MainViewModel(new HomeViewModel(workspace), downloader, converter, video, audio, new WorkspaceViewModel(workspace), settingsVm, dependency, settings, workspace, new NoConsent(), location);
-                    window = new MediaStudio.MainWindow(vm) { ShowActivated = false, MaxWidth = 1040 };
+                    window = new MediaStudio.MainWindow(vm, dependency, new NoConsent()) { ShowActivated = false, MaxWidth = 1040 };
                     window.Show();
                     window.Left = -30000; window.Top = -30000;
                     if (previewOnly)

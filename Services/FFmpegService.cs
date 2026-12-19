@@ -71,6 +71,8 @@ public class FFmpegService : IDisposable
 
     public async Task<MediaOperationResult> ConvertAsync(ConversionItem item, string outputFolder, bool useNvenc, CancellationToken ct = default)
     {
+        using var shutdownLink = CancellationTokenSource.CreateLinkedTokenSource(ct, _dependencyService.Operations.ShutdownToken);
+        ct = shutdownLink.Token;
         if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(item.SourceFilePath))
         {
             item.Status = TaskState.Failed;
@@ -291,6 +293,8 @@ public class FFmpegService : IDisposable
     /// </summary>
     public virtual async Task<MediaOperationResult> TrimVideoAsync(string inputFilePath, TimeSpan start, TimeSpan end, string outputFolder, CancellationToken ct = default)
     {
+        using var shutdownLink = CancellationTokenSource.CreateLinkedTokenSource(ct, _dependencyService.Operations.ShutdownToken);
+        ct = shutdownLink.Token;
         if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath))
             return MediaOperationResult.Failed("ไม่พบไฟล์ต้นทางหรือเอนจิน FFmpeg");
         if (end <= start) return MediaOperationResult.Failed("เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น");
@@ -539,7 +543,7 @@ public class FFmpegService : IDisposable
         if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath))
             return new AudioWaveformResult { ErrorMessage = "ไม่พบไฟล์ต้นทางหรือเอนจิน FFmpeg" };
 
-        using var analysis = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token);
+        using var analysis = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token, _dependencyService.Operations.ShutdownToken);
         ct = analysis.Token;
         var tempPath = Path.Combine(Path.GetTempPath(), $"mediastudio-waveform-{Guid.NewGuid():N}.pcm");
         var previewPath = Path.Combine(Path.GetTempPath(), $"mediastudio-preview-{Guid.NewGuid():N}.mp3");
@@ -591,6 +595,8 @@ public class FFmpegService : IDisposable
     public virtual async Task<MediaOperationResult> TrimAudioAsync(string inputFilePath, TimeSpan start, TimeSpan end,
         string outputFolder, string outputFormat, double volumePercent = 100, CancellationToken ct = default)
     {
+        using var shutdownLink = CancellationTokenSource.CreateLinkedTokenSource(ct, _dependencyService.Operations.ShutdownToken);
+        ct = shutdownLink.Token;
         if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath))
             return MediaOperationResult.Failed("ไม่พบไฟล์ต้นทางหรือเอนจิน FFmpeg");
         if (end <= start) return MediaOperationResult.Failed("เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น");
@@ -668,6 +674,8 @@ public class FFmpegService : IDisposable
 
     public virtual async Task StreamPreviewFramesAsync(string inputFilePath, TimeSpan startPosition, double fps, Func<byte[], int, Task> onFrame, CancellationToken ct = default)
     {
+        using var shutdownLink = CancellationTokenSource.CreateLinkedTokenSource(ct, _dependencyService.Operations.ShutdownToken);
+        ct = shutdownLink.Token;
         if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath)) return;
 
         var posStr = Math.Max(0, startPosition.TotalSeconds).ToString("0.###", CultureInfo.InvariantCulture);
@@ -744,9 +752,15 @@ public class FFmpegService : IDisposable
         }
     }
 
+    // The encoder may still be releasing the file right after it is killed, so retry briefly.
     private static void TryDeleteOutput(string? path)
     {
-        try { if (!string.IsNullOrEmpty(path) && File.Exists(path)) File.Delete(path); }
-        catch { }
+        if (string.IsNullOrEmpty(path)) return;
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            try { if (File.Exists(path)) File.Delete(path); return; }
+            catch (IOException) { Thread.Sleep(100); }
+            catch { return; }
+        }
     }
 }

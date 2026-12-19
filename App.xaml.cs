@@ -54,6 +54,8 @@ public partial class App : Application
     }
     protected override void OnExit(ExitEventArgs e)
     {
+        // Windows sign-out/shutdown or a forced exit bypasses the window prompt: still stop child processes.
+        (Services?.GetService<DependencyService>())?.Operations.RequestShutdown();
         if (Services is IDisposable disposable) disposable.Dispose();
         base.OnExit(e);
     }

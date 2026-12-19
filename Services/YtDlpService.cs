@@ -32,6 +32,8 @@ public class YtDlpService
 
         try
         {
+            using var shutdownLink = CancellationTokenSource.CreateLinkedTokenSource(ct, _dependencyService.Operations.ShutdownToken);
+            ct = shutdownLink.Token;
             var jsonBuilder = new System.Text.StringBuilder();
             var cmd = Cli.Wrap(_dependencyService.YtDlpPath)
                 .WithArguments(new[] { "--ignore-config", "--no-plugin-dirs", "--dump-single-json", "--no-playlist", "--skip-download", "--", url })
@@ -86,6 +88,9 @@ public class YtDlpService
     public virtual async Task<MediaOperationResult> DownloadAsync(DownloadItem item, string outputFolder, CancellationToken ct = default)
     {
         if (!IsWebUrl(item.Url)) return Fail(item, "กรุณาใช้ลิงก์ HTTP หรือ HTTPS ที่ถูกต้อง");
+        var shutdown = _dependencyService.Operations.ShutdownToken;
+        using var shutdownLink = CancellationTokenSource.CreateLinkedTokenSource(ct, shutdown);
+        ct = shutdownLink.Token;
         Directory.CreateDirectory(outputFolder);
         var stage = Path.Combine(outputFolder, ".mediastudio-" + Guid.NewGuid().ToString("N"));
         var name = FileNameService.SanitizeSuggestedName(item.RequestedFileName);
@@ -112,7 +117,8 @@ public class YtDlpService
         }
         catch (OperationCanceledException)
         {
-            PreserveSource();
+            // Closing the app discards unfinished work; a user cancel keeps the downloaded original.
+            if (!shutdown.IsCancellationRequested) PreserveSource();
             item.Status = TaskState.Cancelled;
             item.StatusMessage = "ยกเลิกแล้ว" + SavedSourceMessage();
             return MediaOperationResult.Failed(item.StatusMessage);
@@ -126,7 +132,7 @@ public class YtDlpService
         {
             // Only this job's generated staging directory is eligible for cleanup.
             if (!string.Equals(Path.GetDirectoryName(item.RetainedSourcePath), stage, StringComparison.OrdinalIgnoreCase))
-                try { Directory.Delete(stage, true); } catch { }
+                await DeleteStageAsync(stage);
         }
         string SavedSourceMessage() => string.IsNullOrEmpty(item.RetainedSourcePath) ? "" : $" • เก็บต้นทางไว้ที่ {item.RetainedSourcePath}";
         void PreserveSource()
@@ -134,6 +140,18 @@ public class YtDlpService
             if (native == null || !File.Exists(native) || new FileInfo(native).Length == 0) return;
             try { item.RetainedSourcePath = PublishFile(native, outputFolder, name + "_original"); }
             catch { item.RetainedSourcePath = native; }
+        }
+    }
+
+    // yt-dlp/ffmpeg may still hold the staged files for a moment after being killed.
+    private static async Task DeleteStageAsync(string stage)
+    {
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            try { if (Directory.Exists(stage)) Directory.Delete(stage, true); return; }
+            catch (IOException) { await Task.Delay(100); }
+            catch (UnauthorizedAccessException) { await Task.Delay(100); }
+            catch { return; }
         }
     }
 
