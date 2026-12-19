@@ -44,6 +44,8 @@ public sealed class TrimTimeline : FrameworkElement
     public bool IsDragging => _drag.HasValue;
 
     private TrimTimelineMath.Part? _drag;
+    /// <summary>The handle the keyboard controls (Tab moves start → end). Body means the playhead.</summary>
+    private TrimTimelineMath.Part _keyPart = TrimTimelineMath.Part.Start;
     private List<BitmapSource?> _frames = new();
 
     private static readonly Brush Yellow = Freeze(new SolidColorBrush(Color.FromRgb(255, 214, 10)));
@@ -51,6 +53,8 @@ public sealed class TrimTimeline : FrameworkElement
     private static readonly Brush Back = Freeze(new SolidColorBrush(Color.FromRgb(11, 15, 23)));
     private static readonly Brush Wave = Freeze(new SolidColorBrush(Color.FromArgb(215, 255, 255, 255)));
     private static readonly Brush Grip = Freeze(new SolidColorBrush(Color.FromRgb(60, 50, 0)));
+    private static readonly Brush LabelBack = Freeze(new SolidColorBrush(Color.FromArgb(235, 20, 20, 18)));
+    private static readonly Typeface LabelFont = new("Consolas");
     private static readonly Pen FocusPen = new(Freeze(new SolidColorBrush(Color.FromRgb(120, 170, 255))), 1.5);
 
     static TrimTimeline() { FocusPen.Freeze(); }
@@ -154,8 +158,18 @@ public sealed class TrimTimeline : FrameworkElement
         // Selection frame and handles
         dc.DrawRectangle(Yellow, null, new Rect(startX, 0, Math.Max(0, endX - startX), 3));
         dc.DrawRectangle(Yellow, null, new Rect(startX, h - 3, Math.Max(0, endX - startX), 3));
-        DrawHandle(dc, startX - hw, h, left: true);
+        var vw = TrimTimelineMath.VisualHandleWidth;
+        DrawHandle(dc, startX - vw, h, left: true);
         DrawHandle(dc, endX, h, left: false);
+        if (IsKeyboardFocused && _keyPart != TrimTimelineMath.Part.Body)
+        {
+            var hx = _keyPart == TrimTimelineMath.Part.Start ? startX - vw : endX;
+            dc.DrawRoundedRectangle(null, FocusPen, new Rect(hx - 2, -1, vw + 4, h + 2), 7, 7);
+        }
+        var showStart = _drag == TrimTimelineMath.Part.Start || (IsKeyboardFocused && _keyPart == TrimTimelineMath.Part.Start);
+        var showEnd = _drag == TrimTimelineMath.Part.End || (IsKeyboardFocused && _keyPart == TrimTimelineMath.Part.End);
+        if (showStart) DrawLabel(dc, TrimTimelineMath.FormatTime(Start), startX - vw / 2, w, h);
+        if (showEnd) DrawLabel(dc, TrimTimelineMath.FormatTime(End), endX + vw / 2, w, h);
 
         // Playhead
         if (Position >= 0 && Position <= total)
@@ -165,13 +179,23 @@ public sealed class TrimTimeline : FrameworkElement
             dc.DrawEllipse(Brushes.White, null, new Point(px, 0), 3.5, 3.5);
         }
 
-        if (IsKeyboardFocused) dc.DrawRoundedRectangle(null, FocusPen, new Rect(0.75, 0.75, w - 1.5, h - 1.5), 5, 5);
+        if (IsKeyboardFocused && _keyPart == TrimTimelineMath.Part.Body) dc.DrawRoundedRectangle(null, FocusPen, new Rect(0.75, 0.75, w - 1.5, h - 1.5), 5, 5);
+    }
+
+    /// <summary>Time pill centred on a handle (kept inside the control), shown while dragging or when the handle has keyboard focus.</summary>
+    private void DrawLabel(DrawingContext dc, string text, double centreX, double w, double h)
+    {
+        var formatted = new FormattedText(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, LabelFont, 13, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        var boxW = formatted.Width + 14; var boxH = formatted.Height + 6;
+        var x = Math.Clamp(centreX - boxW / 2, 0, Math.Max(0, w - boxW));
+        var y = 6.0;
+        dc.DrawRoundedRectangle(LabelBack, null, new Rect(x, y, boxW, boxH), 6, 6);
+        dc.DrawText(formatted, new Point(x + 7, y + 3));
     }
 
     private static void DrawHandle(DrawingContext dc, double x, double h, bool left)
     {
-        var hw = TrimTimelineMath.HandleWidth;
-        var radius = new CornerRadius(left ? 6 : 0, left ? 0 : 6, left ? 0 : 6, left ? 6 : 0);
+        var hw = TrimTimelineMath.VisualHandleWidth;
         var geo = new StreamGeometry();
         using (var g = geo.Open())
         {
@@ -201,7 +225,6 @@ public sealed class TrimTimeline : FrameworkElement
         gripPen.Freeze();
         var cx = x + hw / 2;
         dc.DrawLine(gripPen, new Point(cx, h / 2 - 9), new Point(cx, h / 2 + 9));
-        _ = radius;
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
@@ -211,6 +234,7 @@ public sealed class TrimTimeline : FrameworkElement
         Focus();
         var x = e.GetPosition(this).X;
         _drag = TrimTimelineMath.HitTest(x, Start, End, Duration, ActualWidth);
+        _keyPart = _drag.Value;
         CaptureMouse();
         Apply(x);
         e.Handled = true;
@@ -234,10 +258,19 @@ public sealed class TrimTimeline : FrameworkElement
         base.OnMouseLeftButtonUp(e);
         _drag = null;
         if (IsMouseCaptured) ReleaseMouseCapture();
+        InvalidateVisual();
     }
 
-    protected override void OnLostMouseCapture(MouseEventArgs e) { base.OnLostMouseCapture(e); _drag = null; }
-    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnGotKeyboardFocus(e); InvalidateVisual(); }
+    protected override void OnLostMouseCapture(MouseEventArgs e) { base.OnLostMouseCapture(e); _drag = null; InvalidateVisual(); }
+    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnGotKeyboardFocus(e);
+        // Arriving with Tab starts on the first handle; a click already chose the part in OnMouseLeftButtonDown.
+        if (!IsMouseOver || Mouse.LeftButton != MouseButtonState.Pressed) _keyPart = e.OldFocus != null && IsAfterInTabOrder(e.OldFocus) ? TrimTimelineMath.Part.End : TrimTimelineMath.Part.Start;
+        InvalidateVisual();
+    }
+
+    private bool IsAfterInTabOrder(IInputElement old) => old is UIElement el && el.PointToScreen(new Point()).Y > PointToScreen(new Point()).Y;
     protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e) { base.OnLostKeyboardFocus(e); InvalidateVisual(); }
 
     private void Apply(double x)
@@ -259,28 +292,85 @@ public sealed class TrimTimeline : FrameworkElement
         }
     }
 
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
+    {
+        base.OnPreviewKeyDown(e);
+        if (!IsEnabled || Duration <= 0 || e.Key != Key.Tab || Keyboard.Modifiers is not (ModifierKeys.None or ModifierKeys.Shift)) return;
+        // Tab walks start handle → end handle before leaving the strip; Shift+Tab walks back.
+        var back = Keyboard.Modifiers == ModifierKeys.Shift;
+        if (!back && _keyPart == TrimTimelineMath.Part.Start) { Select(TrimTimelineMath.Part.End); e.Handled = true; }
+        else if (back && _keyPart == TrimTimelineMath.Part.End) { Select(TrimTimelineMath.Part.Start); e.Handled = true; }
+    }
+
+    private void Select(TrimTimelineMath.Part part)
+    {
+        _keyPart = part;
+        InvalidateVisual();
+        (UIElementAutomationPeer.FromElement(this) as TimelinePeer)?.RaiseAutomationEvent(AutomationEvents.AutomationFocusChanged);
+    }
+
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
         if (!IsEnabled || Duration <= 0 || Keyboard.Modifiers is not (ModifierKeys.None or ModifierKeys.Shift)) return;
-        var step = Keyboard.Modifiers == ModifierKeys.Shift ? 1.0 : TrimTimelineMath.NudgeSeconds;
-        if (e.Key == Key.Left) { SeekRequested?.Invoke(Math.Max(0, Position - step)); e.Handled = true; }
-        else if (e.Key == Key.Right) { SeekRequested?.Invoke(Math.Min(Duration, Position + step)); e.Handled = true; }
+        var shift = Keyboard.Modifiers == ModifierKeys.Shift;
+        var key = e.Key switch { Key.Left => "Left", Key.Right => "Right", Key.Home => "Home", Key.End => "End", _ => null };
+        if (key == null) return;
+        if (_keyPart == TrimTimelineMath.Part.Body)
+        {
+            // Playhead mode (after clicking the strip body): arrows move the playhead
+            var step = shift ? TrimTimelineMath.BigNudgeSeconds : TrimTimelineMath.NudgeSeconds;
+            var target = key switch { "Left" => Position - step, "Right" => Position + step, "Home" => 0, _ => Duration };
+            SeekRequested?.Invoke(Math.Clamp(target, 0, Duration));
+            e.Handled = true;
+            return;
+        }
+        var value = TrimTimelineMath.KeyTarget(_keyPart, key, shift, Start, End, Duration);
+        if (value == null) return;
+        SetHandle(_keyPart, value.Value);
+        e.Handled = true;
     }
+
+    /// <summary>Moves a handle to <paramref name="seconds"/> (already clamped) and asks the host to show that frame.</summary>
+    public void SetHandle(TrimTimelineMath.Part part, double seconds)
+    {
+        if (part == TrimTimelineMath.Part.Start) Start = seconds; else End = seconds;
+        SeekRequested?.Invoke(seconds);
+        InvalidateVisual();
+        (UIElementAutomationPeer.FromElement(this) as TimelinePeer)?.Changed();
+    }
+
+    public TrimTimelineMath.Part KeyPart => _keyPart;
 
     protected override AutomationPeer OnCreateAutomationPeer() => new TimelinePeer(this);
 
-    private sealed class TimelinePeer(TrimTimeline owner) : FrameworkElementAutomationPeer(owner)
+    private sealed class TimelinePeer(TrimTimeline owner) : FrameworkElementAutomationPeer(owner), System.Windows.Automation.Provider.IRangeValueProvider
     {
         protected override string GetClassNameCore() => nameof(TrimTimeline);
         protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Slider;
+        public override object? GetPattern(PatternInterface patternInterface) => patternInterface == PatternInterface.RangeValue ? this : base.GetPattern(patternInterface);
+
+        private bool IsEnd => owner._keyPart == TrimTimelineMath.Part.End;
         protected override string GetNameCore()
         {
-            var baseName = base.GetNameCore();
-            if (!string.IsNullOrEmpty(baseName)) return baseName;
-            return owner.Duration > 0
-                ? string.Create(CultureInfo.InvariantCulture, $"Trim range {owner.Start:F1} to {owner.End:F1} of {owner.Duration:F1} seconds")
-                : "Trim timeline";
+            if (owner.Duration <= 0) return "Trim timeline";
+            return (IsEnd ? "End of trim " : "Start of trim ") + TrimTimelineMath.FormatTime(Value);
+        }
+
+        public void Changed() => RaisePropertyChangedEvent(System.Windows.Automation.RangeValuePatternIdentifiers.ValueProperty, 0d, Value);
+
+        public double Value => IsEnd ? owner.End : owner.Start;
+        public bool IsReadOnly => !owner.IsEnabled;
+        public double LargeChange => TrimTimelineMath.BigNudgeSeconds;
+        public double SmallChange => TrimTimelineMath.NudgeSeconds;
+        public double Maximum => IsEnd ? owner.Duration : Math.Max(0, owner.End - TrimTimelineMath.MinClipSeconds);
+        public double Minimum => IsEnd ? Math.Min(owner.Duration, owner.Start + TrimTimelineMath.MinClipSeconds) : 0;
+        public void SetValue(double value)
+        {
+            var part = IsEnd ? TrimTimelineMath.Part.End : TrimTimelineMath.Part.Start;
+            owner.SetHandle(part, part == TrimTimelineMath.Part.Start
+                ? TrimTimelineMath.ClampStart(value, owner.End, owner.Duration)
+                : TrimTimelineMath.ClampEnd(value, owner.Start, owner.Duration));
         }
     }
 }

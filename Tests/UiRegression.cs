@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
@@ -184,6 +185,35 @@ internal static class UiRegression
                         }
                     }
                     MediaStudio.Services.ThemeService.ApplyEffective("Dark");
+                    // Keyboard control of the trim handles on the real control
+                    vm.CurrentTab = "Trimmer";
+                    await Flush();
+                    {
+                        var strip = Descendants(window).OfType<MediaStudio.Views.TrimTimeline>().First(x => x.IsVisible);
+                        video.StartSeconds = 0.2; video.EndSeconds = 0.8;
+                        await Flush();
+                        strip.Focus();
+                        await Flush();
+                        Check(strip.KeyPart == MediaStudio.Services.TrimTimelineMath.Part.Start, "Tab lands on the start handle first");
+                        var source = PresentationSource.FromVisual(strip);
+                        void Press(Key key, ModifierKeys mods = ModifierKeys.None)
+                        {
+                            var args = new KeyEventArgs(Keyboard.PrimaryDevice, source!, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                            strip.RaiseEvent(args);
+                            if (!args.Handled) strip.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source!, 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+                        }
+                        Press(Key.Right); await Flush();
+                        Check(Math.Abs(video.StartSeconds - 0.3) < 1e-6, $"Right nudges the start handle 0.1 s (got {video.StartSeconds})");
+                        Press(Key.Tab); await Flush();
+                        Check(strip.KeyPart == MediaStudio.Services.TrimTimelineMath.Part.End, "Tab moves to the end handle");
+                        Press(Key.Left); await Flush();
+                        Check(Math.Abs(video.EndSeconds - 0.7) < 1e-6, $"Left nudges the end handle 0.1 s (got {video.EndSeconds})");
+                        var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(strip);
+                        var range = peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.RangeValue) as System.Windows.Automation.Provider.IRangeValueProvider;
+                        Check(range != null && Math.Abs(range.Value - 0.7) < 1e-6 && range.SmallChange == 0.1, "Screen readers can read and set the focused handle");
+                        range!.SetValue(0.5);
+                        Check(Math.Abs(video.EndSeconds - 0.5) < 1e-6, "Setting the range value moves the handle");
+                    }
                     vm.CurrentTab = "Downloader";
                     await Flush();
                     var url = Descendants(window).OfType<FrameworkElement>().First(x => x.Name == "UrlTextBox");

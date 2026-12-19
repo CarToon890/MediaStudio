@@ -273,8 +273,8 @@ public static class Release130Regression
     public static async Task RunTrimTimelineAsync(string root, string ffmpegPath, DependencyService dependency, string videoWithAudio, string videoWithoutAudio)
     {
         // geometry: time <-> pixel round trip, handle hit testing, limits
-        const double total = 100, width = 1028; // track = 1000 px, handles 14 px each side
-        Check(Math.Abs(TrimTimelineMath.TimeToX(0, total, width) - 14) < 1e-9 && Math.Abs(TrimTimelineMath.TimeToX(total, total, width) - 1014) < 1e-9, "Track starts and ends inside the handle margins");
+        const double total = 100, width = 1048; // track = 1000 px, handles 24 px each side
+        Check(Math.Abs(TrimTimelineMath.TimeToX(0, total, width) - 24) < 1e-9 && Math.Abs(TrimTimelineMath.TimeToX(total, total, width) - 1024) < 1e-9, "Track starts and ends inside the handle margins");
         foreach (var t in new[] { 0d, 12.34, 50, 99.9, 100 })
             Check(Math.Abs(TrimTimelineMath.XToTime(TrimTimelineMath.TimeToX(t, total, width), total, width) - t) < 1e-6, "Time/pixel round trip " + t);
         Check(TrimTimelineMath.XToTime(-50, total, width) == 0 && TrimTimelineMath.XToTime(5000, total, width) == total, "Dragging past the ends clamps");
@@ -282,6 +282,17 @@ public static class Release130Regression
         Check(TrimTimelineMath.HitTest(sx - 7, 20, 60, total, width) == TrimTimelineMath.Part.Start, "Left handle is grabbed left of the start");
         Check(TrimTimelineMath.HitTest(ex + 7, 20, 60, total, width) == TrimTimelineMath.Part.End, "Right handle is grabbed right of the end");
         Check(TrimTimelineMath.HitTest((sx + ex) / 2, 20, 60, total, width) == TrimTimelineMath.Part.Body, "The middle moves the playhead");
+        Check(TrimTimelineMath.HandleWidth >= 24 && TrimTimelineMath.VisualHandleWidth <= TrimTimelineMath.HandleWidth, "Handle hit area is at least 24 px");
+        Check(TrimTimelineMath.HitTest(sx - TrimTimelineMath.HandleWidth + 1, 20, 60, total, width) == TrimTimelineMath.Part.Start
+              && TrimTimelineMath.HitTest(ex + TrimTimelineMath.HandleWidth - 1, 20, 60, total, width) == TrimTimelineMath.Part.End, "The whole 24 px handle slot grabs the handle");
+        Check(TrimTimelineMath.FormatTime(0) == "0:00.0" && TrimTimelineMath.FormatTime(75.46) == "1:15.5" && TrimTimelineMath.FormatTime(3725.04) == "1:02:05.0", "Handle labels read m:ss.f and h:mm:ss.f");
+        Check(TrimTimelineMath.KeyTarget(TrimTimelineMath.Part.Start, "Right", false, 20, 60, total) == 20.1, "Right moves the start handle 0.1 s");
+        Check(TrimTimelineMath.KeyTarget(TrimTimelineMath.Part.Start, "Right", true, 20, 60, total) == 21, "Shift+Right moves the start handle 1 s");
+        Check(TrimTimelineMath.KeyTarget(TrimTimelineMath.Part.Start, "Home", false, 20, 60, total) == 0, "Home sends the start handle to the beginning");
+        Check(Math.Abs(TrimTimelineMath.KeyTarget(TrimTimelineMath.Part.Start, "End", false, 20, 60, total)!.Value - 59.9) < 1e-9, "End stops the start handle just before the end handle");
+        Check(TrimTimelineMath.KeyTarget(TrimTimelineMath.Part.End, "End", false, 20, 60, total) == total && Math.Abs(TrimTimelineMath.KeyTarget(TrimTimelineMath.Part.End, "Home", false, 20, 60, total)!.Value - 20.1) < 1e-9, "Home/End on the end handle");
+        Check(TrimTimelineMath.KeyTarget(TrimTimelineMath.Part.End, "Right", false, 20, 100, total) == 100 && TrimTimelineMath.KeyTarget(TrimTimelineMath.Part.Start, "Left", false, 0, 60, total) == 0, "Keys never leave the clip");
+        Check(TrimTimelineMath.KeyTarget(TrimTimelineMath.Part.Start, "Up", false, 20, 60, total) == null, "Other keys do nothing");
         Check(TrimTimelineMath.ClampStart(99, 60, total) == 59.9 && TrimTimelineMath.ClampStart(-5, 60, total) == 0, "Start cannot pass the end or go below zero");
         Check(Math.Abs(TrimTimelineMath.ClampEnd(1, 20, total) - 20.1) < 1e-9 && TrimTimelineMath.ClampEnd(500, 20, total) == total, "End cannot pass the start or the clip length");
         var drift = 0d; for (var i = 0; i < 30; i++) drift = TrimTimelineMath.Snap(drift + 0.1);
