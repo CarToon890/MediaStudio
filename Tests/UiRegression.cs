@@ -224,6 +224,15 @@ internal static class UiRegression
                     MediaStudio.Services.UiMotion.Disabled = true;
                     Console.WriteLine("PASS: interface motion runs and settles");
 
+                    // The how-to boxes are gone from the tool pages (hints live in the empty states instead)
+                    foreach (var page in new[] { "Downloader", "Converter", "Trimmer", "AudioTrimmer" })
+                    {
+                        vm.CurrentTab = page;
+                        await Flush();
+                        Check(!Descendants(window).OfType<Expander>().Any(x => x.Header is string h && h.StartsWith("วิธีใช้")), "No how-to expander on " + page);
+                    }
+                    Console.WriteLine("PASS: tool pages have no how-to expanders");
+
                     // Keyboard control of the trim handles on the real control
                     vm.CurrentTab = "Trimmer";
                     await Flush();

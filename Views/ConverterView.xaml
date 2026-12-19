@@ -9,10 +9,6 @@
             <TextBlock Text="แปลงและบีบอัดไฟล์" Style="{StaticResource PageTitle}" />
             <TextBlock Text="เลือกไฟล์หรือลากมาวาง ตั้งรูปแบบผลลัพธ์ แล้วเริ่มแปลงเป็นชุด"
                        Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,14" />
-            <Expander Header="วิธีใช้" Margin="0,0,0,16">
-                <TextBlock Text="เพิ่มไฟล์หรือลากมาวาง เลือกรูปแบบและปลายทาง โหมดบีบอัดใช้ได้กับ MP4/MKV เท่านั้น ขนาดจริงอาจต่างจากเป้าหมาย ไฟล์ที่เพิ่มระหว่างทำงานจะรอชุดถัดไป"
-                           TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            </Expander>
 
             <!-- Input & Configuration Card -->
             <Border Style="{StaticResource Surface}">

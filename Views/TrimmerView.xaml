@@ -37,10 +37,9 @@
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </Border>
                 </Grid>
-                <Expander Header="วิธีใช้และคีย์ลัด" Margin="0,10,0,0">
-                    <TextBlock Text="เลือกหรือลากไฟล์มาวาง ลากที่จับสีเหลืองบนแถบภาพใต้จอเพื่อเลือกช่วงที่จะเก็บ (คลื่นเสียงอยู่บนภาพ) แตะหรือลากบนแถบเพื่อดูภาพตรงจุดนั้น และปรับละเอียดด้วยปุ่ม ±0.1 วินาที (คีย์ลัด: Space เล่น/หยุด, [ ตั้งจุดเริ่ม, ] ตั้งจุดสิ้นสุด, ลูกศรซ้ายขวาเมื่อโฟกัสที่แถบ, Ctrl+O เปิดไฟล์)"
-                               TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                </Expander>
+                <TextBlock Text="คีย์ลัด: Space เล่น/หยุด • [ ตั้งจุดเริ่ม • ] ตั้งจุดสิ้นสุด • Ctrl+O เปิดไฟล์ • Tab แล้วลูกศรเพื่อขยับที่จับ (Shift = ทีละ 1 วินาที)"
+                           Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,10,0,0"
+                           Visibility="{Binding HasLoadedFile, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
             </StackPanel>
 
             <!-- Compact File Selection Bar (Single StatusText location) -->

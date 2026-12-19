@@ -16,10 +16,9 @@
             <StackPanel Margin="0,0,0,18">
                 <TextBlock Text="ตัดและปรับเสียง" Style="{StaticResource PageTitle}" />
                 <TextBlock Text="{Binding InputContext}" Style="{StaticResource SecondaryText}" Margin="0,0,0,8" />
-                <Expander Header="วิธีใช้และคีย์ลัด" Margin="0,0,0,8">
-                    <TextBlock Text="เลือกหรือลากไฟล์มาวาง ลากเส้นเริ่มต้น/สิ้นสุดหรือกรอกเวลา ปรับความดังเพื่อฟังตัวอย่าง (คีย์ลัด: Space เล่น/หยุด, [ ตั้งจุดเริ่ม, ] ตั้งจุดสิ้นสุด, Ctrl+O เปิดไฟล์)"
-                               TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                </Expander>
+                <TextBlock Text="คีย์ลัด: Space เล่น/หยุด • [ ตั้งจุดเริ่ม • ] ตั้งจุดสิ้นสุด • Ctrl+O เปิดไฟล์ • Tab แล้วลูกศรเพื่อขยับที่จับ (Shift = ทีละ 1 วินาที)"
+                           Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Visibility="{Binding HasLoadedFile, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                 <ui:TextBlock TextWrapping="Wrap" Text="เลือกช่วงจากคลื่นเสียง ปรับความดัง และบันทึกเป็น MP3, WAV หรือ FLAC"
                               Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             </StackPanel>

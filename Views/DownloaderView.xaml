@@ -47,10 +47,6 @@
         </StackPanel>
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="24,8,24,24">
-            <Expander Header="วิธีใช้" Margin="0,0,0,16">
-                <TextBlock Text="วางลิงก์แล้วดึงข้อมูล เลือกวิดีโอหรือ MP3 ตรวจชื่อและปลายทางก่อนเริ่ม งานที่เสร็จแล้วเปิดหรือส่งต่อได้จากคิว"
-                           TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            </Expander>
 
             <!-- Step 2: Review & Configure -->
             <Border x:Name="ReviewPanel" Style="{StaticResource Surface}"
