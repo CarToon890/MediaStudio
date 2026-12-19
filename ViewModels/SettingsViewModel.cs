@@ -44,6 +44,45 @@ public class SettingsViewModel : ObservableObject
         }
     }
 
+    private bool _autoUpdateYtDlp;
+    public bool AutoUpdateYtDlp
+    {
+        get => _autoUpdateYtDlp;
+        set
+        {
+            if (!SetProperty(ref _autoUpdateYtDlp, value)) return;
+            _settingsService.Settings.AutoUpdateYtDlp = value;
+            _settingsService.SaveSettings();
+        }
+    }
+
+    public IReadOnlyList<ThemeOption> ThemeOptions => ThemeService.Options;
+    private string _themeMode = ThemeService.System;
+    public string ThemeMode
+    {
+        get => _themeMode;
+        set
+        {
+            var normalized = ThemeService.Normalize(value);
+            if (!SetProperty(ref _themeMode, normalized)) return;
+            _settingsService.Settings.ThemeMode = normalized;
+            _settingsService.SaveSettings();
+            ThemeService.Apply(normalized);
+        }
+    }
+
+    private bool _watchClipboardLinks;
+    public bool WatchClipboardLinks
+    {
+        get => _watchClipboardLinks;
+        set
+        {
+            if (!SetProperty(ref _watchClipboardLinks, value)) return;
+            _settingsService.Settings.WatchClipboardLinks = value;
+            _settingsService.SaveSettings();
+        }
+    }
+
     private string _engineStatus = "กำลังตรวจสอบ...";
     public string EngineStatus { get => _engineStatus; set => SetProperty(ref _engineStatus, value); }
     public string EngineActionLabel => _dependencyService.IsReady
@@ -98,6 +137,9 @@ public class SettingsViewModel : ObservableObject
         OutputLocation = outputLocation ?? new OutputLocationViewModel(settingsService);
         settingsService.OutputDirectoryChanged += () => OnPropertyChanged(nameof(DownloadPath));
         _enableHardwareAcceleration = _settingsService.Settings.EnableHardwareAcceleration;
+        _autoUpdateYtDlp = _settingsService.Settings.AutoUpdateYtDlp;
+        _themeMode = ThemeService.Normalize(_settingsService.Settings.ThemeMode);
+        _watchClipboardLinks = _settingsService.Settings.WatchClipboardLinks;
 
         BrowseDownloadFolderCommand = OutputLocation.BrowseCommand;
         OpenDownloadFolderCommand = OutputLocation.OpenCommand;

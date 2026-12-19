@@ -71,6 +71,8 @@ public class FFmpegService : IDisposable
 
     public async Task<MediaOperationResult> ConvertAsync(ConversionItem item, string outputFolder, bool useNvenc, CancellationToken ct = default)
     {
+        using var shutdownLink = CancellationTokenSource.CreateLinkedTokenSource(ct, _dependencyService.Operations.ShutdownToken);
+        ct = shutdownLink.Token;
         if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(item.SourceFilePath))
         {
             item.Status = TaskState.Failed;
@@ -101,7 +103,15 @@ public class FFmpegService : IDisposable
             }
             var duration = await GetDurationAsync(item.SourceFilePath, ct);
             ct.ThrowIfCancellationRequested();
-            var totalSeconds = duration.TotalSeconds > 0 ? duration.TotalSeconds : 1;
+            // 0 means unknown: never guess a length. Size-targeted compression needs it; other jobs just show indeterminate progress.
+            var totalSeconds = duration.TotalSeconds > 0 ? duration.TotalSeconds : 0;
+            item.SourceHasAudio = streams.HasAudio;
+            if (totalSeconds <= 0 && item.CompressVideo && item.TargetSizeMb > 0 && item.TargetFormat.ToLowerInvariant() is "mp4" or "mkv")
+            {
+                item.Status = TaskState.Failed;
+                item.StatusMessage = "อ่านความยาวของคลิปไม่ได้ จึงบีบให้ได้ขนาดเป้าหมายไม่ได้ ลองปิดการบีบอัดหรือตรวจสอบว่าไฟล์เล่นได้ปกติ";
+                return MediaOperationResult.Failed(item.StatusMessage);
+            }
 
             var baseName = Path.GetFileNameWithoutExtension(item.SourceFilePath);
             var ext = item.TargetFormat.ToLowerInvariant();
@@ -188,56 +198,77 @@ public class FFmpegService : IDisposable
         };
 
         if (item.CompressVideo && item.TargetSizeMb > 0 && ext is "mp4" or "mkv")
-        {
-            // Calculate target bitrate
-            var targetBits = item.TargetSizeMb * 8L * 1024L * 1024L;
-            var audioBitrate = 128L * 1024L; // 128kbps
-            var videoBitrate = Math.Max(100L * 1024L, (long)(targetBits / totalSeconds) - audioBitrate);
-            var videoBitrateK = (int)(videoBitrate / 1024);
+            return await ExecuteSizeTargetedAsync(item, outputFilePath, totalSeconds, useNvenc, args, ct);
 
-            if (useNvenc)
-            {
-                args.AddRange(new[] { "-c:v", "h264_nvenc", "-b:v", $"{videoBitrateK}k", "-c:a", "aac", "-b:a", "128k" });
-            }
-            else
-            {
-                args.AddRange(new[] { "-c:v", "libx264", "-b:v", $"{videoBitrateK}k", "-preset", "fast", "-c:a", "aac", "-b:a", "128k" });
-            }
-        }
-        else
+        // Normal conversion
+        switch (ext)
         {
-            // Normal conversion
-            switch (ext)
-            {
-                case "mp3":
-                    args.AddRange(new[] { "-vn", "-c:a", "libmp3lame", "-q:a", "2" });
-                    break;
-                case "wav":
-                    args.AddRange(new[] { "-vn", "-c:a", "pcm_s16le" });
-                    break;
-                case "flac":
-                    args.AddRange(new[] { "-vn", "-c:a", "flac" });
-                    break;
-                case "gif":
-                    args.AddRange(new[] { "-vf", "fps=15,scale=480:-1:flags=lanczos" });
-                    break;
-                case "mp4":
-                    if (useNvenc)
-                        args.AddRange(new[] { "-c:v", "h264_nvenc", "-preset", "p4", "-cq", "23", "-c:a", "aac" });
-                    else
-                        args.AddRange(new[] { "-c:v", "libx264", "-crf", "22", "-preset", "medium", "-c:a", "aac" });
-                    break;
-                case "mkv":
-                    args.AddRange(new[] { "-c:v", "copy", "-c:a", "copy" });
-                    break;
-                default:
-                    args.AddRange(new[] { "-c:v", "libx264", "-c:a", "aac" });
-                    break;
-            }
+            case "mp3":
+                args.AddRange(new[] { "-vn", "-c:a", "libmp3lame", "-q:a", "2" });
+                break;
+            case "wav":
+                args.AddRange(new[] { "-vn", "-c:a", "pcm_s16le" });
+                break;
+            case "flac":
+                args.AddRange(new[] { "-vn", "-c:a", "flac" });
+                break;
+            case "gif":
+                args.AddRange(new[] { "-vf", "fps=15,scale=480:-1:flags=lanczos" });
+                break;
+            case "mp4":
+                if (useNvenc)
+                    args.AddRange(new[] { "-c:v", "h264_nvenc", "-preset", "p4", "-cq", "23", "-c:a", "aac" });
+                else
+                    args.AddRange(new[] { "-c:v", "libx264", "-crf", "22", "-preset", "medium", "-c:a", "aac" });
+                break;
+            case "mkv":
+                args.AddRange(new[] { "-c:v", "copy", "-c:a", "copy" });
+                break;
+            default:
+                args.AddRange(new[] { "-c:v", "libx264", "-c:a", "aac" });
+                break;
         }
 
         args.Add(outputFilePath);
+        return await RunConversionAsync(item, args, totalSeconds, ct);
+    }
 
+    // Average-bitrate encoding only approximates the size, so measure the result and tighten the bitrate until it fits.
+    private async Task<(bool Success, string? Error)> ExecuteSizeTargetedAsync(ConversionItem item, string outputFilePath, double totalSeconds,
+        bool useNvenc, List<string> inputArgs, CancellationToken ct)
+    {
+        var budget = CompressionBudget.Plan(item.TargetSizeMb, totalSeconds, item.SourceHasAudio);
+        if (!budget.Feasible) return (false, budget.Message);
+
+        var videoK = budget.VideoKbps;
+        const int maxAttempts = 4;
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            var args = new List<string>(inputArgs);
+            args.AddRange(useNvenc
+                ? new[] { "-c:v", "h264_nvenc" }
+                : new[] { "-c:v", "libx264", "-preset", "fast" });
+            args.AddRange(new[] { "-b:v", $"{videoK}k", "-maxrate", $"{videoK}k", "-bufsize", $"{videoK * 2}k" });
+            args.AddRange(item.SourceHasAudio ? new[] { "-c:a", "aac", "-b:a", "128k" } : new[] { "-an" });
+            args.Add(outputFilePath);
+
+            if (attempt > 1) item.StatusMessage = $"ไฟล์ยังเกินเป้าหมาย กำลังบีบใหม่ (รอบที่ {attempt}/{maxAttempts})";
+            var run = await RunConversionAsync(item, args, totalSeconds, ct);
+            if (!run.Success) return run;
+
+            var size = new FileInfo(outputFilePath).Length;
+            if (size <= CompressionBudget.TargetBytes(item.TargetSizeMb)) return (true, null);
+
+            var next = CompressionBudget.Tighten(videoK, size, item.TargetSizeMb, totalSeconds);
+            if (next is null || attempt == maxAttempts)
+                return (false, $"บีบแล้วไฟล์ยังใหญ่กว่า {item.TargetSizeMb} MB ลองเพิ่มขนาดเป้าหมาย");
+            videoK = next.Value;
+        }
+        return (false, null);
+    }
+
+    private async Task<(bool Success, string? Error)> RunConversionAsync(ConversionItem item, List<string> args, double totalSeconds, CancellationToken ct)
+    {
         var cmd = Cli.Wrap(_dependencyService.FFmpegPath)
             .WithArguments(args)
             .WithValidation(CommandResultValidation.None);
@@ -264,9 +295,13 @@ public class FFmpegService : IDisposable
                     var minutes = int.Parse(match.Groups[2].Value);
                     var seconds = double.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture);
                     var currentSec = hours * 3600 + minutes * 60 + seconds;
-                    var pct = Math.Min(99.0, (currentSec / totalSeconds) * 100);
-                    item.Progress = Math.Round(pct, 1);
-                    item.StatusMessage = $"กำลังประมวลผล: {item.Progress}%";
+                    if (totalSeconds > 0)
+                    {
+                        var pct = Math.Min(99.0, (currentSec / totalSeconds) * 100);
+                        item.Progress = Math.Round(pct, 1);
+                        item.StatusMessage = $"กำลังประมวลผล: {item.Progress}%";
+                    }
+                    else item.StatusMessage = $"กำลังประมวลผล: {TimeSpan.FromSeconds(currentSec):hh\\:mm\\:ss}";
                 }
                 else if (!string.IsNullOrWhiteSpace(text) && !text.StartsWith("frame=", StringComparison.OrdinalIgnoreCase) && !text.StartsWith("size=", StringComparison.OrdinalIgnoreCase))
                 {
@@ -291,6 +326,8 @@ public class FFmpegService : IDisposable
     /// </summary>
     public virtual async Task<MediaOperationResult> TrimVideoAsync(string inputFilePath, TimeSpan start, TimeSpan end, string outputFolder, CancellationToken ct = default)
     {
+        using var shutdownLink = CancellationTokenSource.CreateLinkedTokenSource(ct, _dependencyService.Operations.ShutdownToken);
+        ct = shutdownLink.Token;
         if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath))
             return MediaOperationResult.Failed("ไม่พบไฟล์ต้นทางหรือเอนจิน FFmpeg");
         if (end <= start) return MediaOperationResult.Failed("เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น");
@@ -539,7 +576,7 @@ public class FFmpegService : IDisposable
         if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath))
             return new AudioWaveformResult { ErrorMessage = "ไม่พบไฟล์ต้นทางหรือเอนจิน FFmpeg" };
 
-        using var analysis = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token);
+        using var analysis = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token, _dependencyService.Operations.ShutdownToken);
         ct = analysis.Token;
         var tempPath = Path.Combine(Path.GetTempPath(), $"mediastudio-waveform-{Guid.NewGuid():N}.pcm");
         var previewPath = Path.Combine(Path.GetTempPath(), $"mediastudio-preview-{Guid.NewGuid():N}.mp3");
@@ -559,28 +596,7 @@ public class FFmpegService : IDisposable
             }
 
             var duration = await GetDurationAsync(inputFilePath, ct);
-            var totalSamples = new FileInfo(tempPath).Length / 2;
-            var samplesPerPeak = Math.Max(1L, totalSamples / Math.Max(1, peakCount));
-            var peaks = new List<double>(peakCount);
-            await using var stream = new FileStream(tempPath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
-            var buffer = new byte[65536];
-            long inBucket = 0;
-            var maximum = 0;
-            int read;
-            while ((read = await stream.ReadAsync(buffer, ct)) > 0)
-            {
-                for (var i = 0; i + 1 < read; i += 2)
-                {
-                    var value = Math.Abs((int)BitConverter.ToInt16(buffer, i));
-                    if (value > maximum) maximum = value;
-                    inBucket++;
-                    if (inBucket < samplesPerPeak) continue;
-                    peaks.Add(maximum / 32768d);
-                    inBucket = 0;
-                    maximum = 0;
-                }
-            }
-            if (inBucket > 0) peaks.Add(maximum / 32768d);
+            var peaks = await ReadPeaksAsync(tempPath, peakCount, ct);
             return new AudioWaveformResult { Success = true, Duration = duration, Peaks = peaks, PreviewPath = previewPath };
         }
         catch (OperationCanceledException) { if (File.Exists(previewPath)) File.Delete(previewPath); throw; }
@@ -588,9 +604,104 @@ public class FFmpegService : IDisposable
         finally { if (File.Exists(tempPath)) File.Delete(tempPath); }
     }
 
-    public virtual async Task<MediaOperationResult> TrimAudioAsync(string inputFilePath, TimeSpan start, TimeSpan end,
-        string outputFolder, string outputFormat, double volumePercent = 100, CancellationToken ct = default)
+    // Reduces 16-bit mono PCM to at most ~peakCount loudness peaks (0..1).
+    private static async Task<List<double>> ReadPeaksAsync(string pcmPath, int peakCount, CancellationToken ct)
     {
+        var totalSamples = new FileInfo(pcmPath).Length / 2;
+        var samplesPerPeak = Math.Max(1L, totalSamples / Math.Max(1, peakCount));
+        var peaks = new List<double>(peakCount);
+        await using var stream = new FileStream(pcmPath, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, true);
+        var buffer = new byte[65536];
+        long inBucket = 0;
+        var maximum = 0;
+        int read;
+        while ((read = await stream.ReadAsync(buffer, ct)) > 0)
+        {
+            for (var i = 0; i + 1 < read; i += 2)
+            {
+                var value = Math.Abs((int)BitConverter.ToInt16(buffer, i));
+                if (value > maximum) maximum = value;
+                inBucket++;
+                if (inBucket < samplesPerPeak) continue;
+                peaks.Add(maximum / 32768d);
+                inBucket = 0;
+                maximum = 0;
+            }
+        }
+        if (inBucket > 0) peaks.Add(maximum / 32768d);
+        return peaks;
+    }
+
+    /// <summary>Loudness peaks of the first audio track for the video trimmer's timeline. Empty when there is no audio; never throws except on cancellation.</summary>
+    public virtual async Task<IReadOnlyList<double>> ComputeWaveformPeaksAsync(string inputFilePath, int peakCount = 600, CancellationToken ct = default)
+    {
+        if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath)) return Array.Empty<double>();
+        using var analysis = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token, _dependencyService.Operations.ShutdownToken);
+        var tempPath = Path.Combine(Path.GetTempPath(), $"mediastudio-timeline-{Guid.NewGuid():N}.pcm");
+        try
+        {
+            var result = await Cli.Wrap(_dependencyService.FFmpegPath)
+                .WithArguments(new[] { "-hide_banner", "-loglevel", "error", "-y", "-i", inputFilePath, "-map", "0:a:0", "-vn", "-ac", "1", "-ar", "8000", "-f", "s16le", tempPath })
+                .WithValidation(CommandResultValidation.None)
+                .ExecuteAsync(analysis.Token);
+            if (result.ExitCode != 0 || !File.Exists(tempPath) || new FileInfo(tempPath).Length < 2) return Array.Empty<double>();
+            return await ReadPeaksAsync(tempPath, peakCount, analysis.Token);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { return Array.Empty<double>(); }
+        finally { try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { } }
+    }
+
+    /// <summary>Small JPEG frames spread evenly over the clip for the timeline strip. Entries are null where a frame could not be read.</summary>
+    public virtual async Task<IReadOnlyList<byte[]?>> ExtractFilmstripAsync(string inputFilePath, double durationSeconds, int count = 14, CancellationToken ct = default)
+    {
+        if (count < 1 || durationSeconds <= 0 || !File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath)) return Array.Empty<byte[]?>();
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token, _dependencyService.Operations.ShutdownToken);
+        var frames = new byte[]?[count];
+        using var gate = new SemaphoreSlim(3);
+        await Task.WhenAll(Enumerable.Range(0, count).Select(async i =>
+        {
+            await gate.WaitAsync(linked.Token);
+            try
+            {
+                var at = durationSeconds * (i + 0.5) / count;
+                const string filter = "scale=-2:72:flags=fast_bilinear,format=yuvj420p";
+                frames[i] = await ExtractFrameAsync(inputFilePath, at, filter, linked.Token)
+                    // Seeking past the last decodable frame yields nothing: step back and try once more.
+                    ?? (at > 0.3 ? await ExtractFrameAsync(inputFilePath, at - 0.3, filter, linked.Token) : null);
+            }
+            finally { gate.Release(); }
+        }));
+        return frames;
+    }
+
+    private async Task<byte[]?> ExtractFrameAsync(string inputFilePath, double seconds, string filter, CancellationToken ct)
+    {
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timeout.Token);
+            using var output = new MemoryStream();
+            var result = await Cli.Wrap(_dependencyService.FFmpegPath)
+                .WithArguments(new[] { "-hide_banner", "-loglevel", "error", "-ss", Seconds(Math.Max(0, seconds)), "-i", inputFilePath,
+                    "-frames:v", "1", "-vf", filter, "-f", "image2pipe", "-vcodec", "mjpeg", "-q:v", "6", "-" })
+                .WithStandardOutputPipe(PipeTarget.ToStream(output))
+                .WithValidation(CommandResultValidation.None)
+                .ExecuteAsync(linked.Token);
+            return result.ExitCode == 0 && output.Length > 0 ? output.ToArray() : null;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested) { return null; }
+        catch (OperationCanceledException) { throw; }
+        catch { return null; }
+    }
+
+    public const double FadeSeconds = 0.02;
+
+    public virtual async Task<MediaOperationResult> TrimAudioAsync(string inputFilePath, TimeSpan start, TimeSpan end,
+        string outputFolder, string outputFormat, double volumePercent = 100, bool fadeEdges = false, CancellationToken ct = default)
+    {
+        using var shutdownLink = CancellationTokenSource.CreateLinkedTokenSource(ct, _dependencyService.Operations.ShutdownToken);
+        ct = shutdownLink.Token;
         if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath))
             return MediaOperationResult.Failed("ไม่พบไฟล์ต้นทางหรือเอนจิน FFmpeg");
         if (end <= start) return MediaOperationResult.Failed("เวลาสิ้นสุดต้องมากกว่าเวลาเริ่มต้น");
@@ -614,12 +725,21 @@ public class FFmpegService : IDisposable
                 "-t", (end - start).ToString(@"hh\:mm\:ss\.fff", CultureInfo.InvariantCulture),
                 "-i", inputFilePath, "-map", "0:a:0", "-vn"
             };
+            var filters = new List<string>();
             if (Math.Abs(volumePercent - 100) > .001)
             {
                 var factor = (volumePercent / 100d).ToString("0.####", CultureInfo.InvariantCulture);
-                var filter = volumePercent > 100 ? $"volume={factor},alimiter=limit=0.95" : $"volume={factor}";
-                args.AddRange(new[] { "-af", filter });
+                filters.Add(volumePercent > 100 ? $"volume={factor},alimiter=limit=0.95" : $"volume={factor}");
             }
+            if (fadeEdges)
+            {
+                // Removes the click from cutting mid-waveform. Never longer than half the clip.
+                var length = (end - start).TotalSeconds;
+                var fade = Math.Min(FadeSeconds, length / 2);
+                filters.Add($"afade=t=in:st=0:d={Seconds(fade)}");
+                filters.Add($"afade=t=out:st={Seconds(length - fade)}:d={Seconds(fade)}");
+            }
+            if (filters.Count > 0) args.AddRange(new[] { "-af", string.Join(",", filters) });
             args.AddRange(codecArgs);
             args.Add(outputPath);
             var result = await Cli.Wrap(_dependencyService.FFmpegPath).WithArguments(args)
@@ -668,6 +788,8 @@ public class FFmpegService : IDisposable
 
     public virtual async Task StreamPreviewFramesAsync(string inputFilePath, TimeSpan startPosition, double fps, Func<byte[], int, Task> onFrame, CancellationToken ct = default)
     {
+        using var shutdownLink = CancellationTokenSource.CreateLinkedTokenSource(ct, _dependencyService.Operations.ShutdownToken);
+        ct = shutdownLink.Token;
         if (!File.Exists(_dependencyService.FFmpegPath) || !File.Exists(inputFilePath)) return;
 
         var posStr = Math.Max(0, startPosition.TotalSeconds).ToString("0.###", CultureInfo.InvariantCulture);
@@ -744,9 +866,15 @@ public class FFmpegService : IDisposable
         }
     }
 
+    // The encoder may still be releasing the file right after it is killed, so retry briefly.
     private static void TryDeleteOutput(string? path)
     {
-        try { if (!string.IsNullOrEmpty(path) && File.Exists(path)) File.Delete(path); }
-        catch { }
+        if (string.IsNullOrEmpty(path)) return;
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            try { if (File.Exists(path)) File.Delete(path); return; }
+            catch (IOException) { Thread.Sleep(100); }
+            catch { return; }
+        }
     }
 }

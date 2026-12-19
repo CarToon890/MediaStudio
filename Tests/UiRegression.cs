@@ -22,6 +22,8 @@ internal static class UiRegression
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.Resources = new ResourceDictionary { Source = new Uri("pack://application:,,,/MediaStudio;component/Themes/StudioResources.xaml") };
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            Check(Release130Regression.ThemeSwitchProblem(app) == null, "Theme switch must reach existing elements");
+            Console.WriteLine("PASS: switching theme changes the colours views look up (dark, light, high contrast)");
             Dispatcher.CurrentDispatcher.BeginInvoke(new Action(async () =>
             {
                 MediaStudio.MainWindow? window = null;
@@ -29,20 +31,23 @@ internal static class UiRegression
                 {
                     var data = Directory.CreateDirectory(Path.Combine(root, "ui-settings")).FullName;
                     var output = Directory.CreateDirectory(Path.Combine(data, "โฟลเดอร์ผลลัพธ์สำหรับตรวจชื่อยาวและการตัดบรรทัด")).FullName;
-                    File.WriteAllText(Path.Combine(data, "settings.json"), JsonSerializer.Serialize(new AppSettings { DownloadDirectory = output, HasSeenEnginePrompt = true, HasCompletedOnboarding = true, LastVisitedTab = "Home" }));
+                    File.WriteAllText(Path.Combine(data, "settings.json"), JsonSerializer.Serialize(new AppSettings { DownloadDirectory = output, AutoUpdateYtDlp = false, WatchClipboardLinks = false, ThemeMode = "Dark", HasSeenEnginePrompt = true, HasCompletedOnboarding = true, LastVisitedTab = "Home" }));
                     var settings = new SettingsService(data);
                     var workspace = new MediaWorkspace(Path.Combine(data, "history.json"));
                     var gpuProbes = 0;
                     var gpu = new GpuCapabilityService((_, _) => { gpuProbes++; return Task.FromResult(false); });
                     using var ffmpeg = new FFmpegService(dependency, gpu);
-                    var downloader = new DownloaderViewModel(new PreviewDownloader(dependency), settings, dependency, workspace);
+                    var downloadHistory = new DownloadHistoryService(Path.Combine(data, "download-history.json"));
+                    var downloader = new DownloaderViewModel(new PreviewDownloader(dependency), settings, dependency, workspace, null, downloadHistory);
                     var converter = new ConverterViewModel(ffmpeg, settings, dependency, workspace);
                     var video = new TrimmerViewModel(ffmpeg, settings, dependency, workspace);
                     var audio = new AudioTrimmerViewModel(ffmpeg, settings, dependency, workspace);
                     var location = new OutputLocationViewModel(settings);
                     var settingsVm = new SettingsViewModel(settings, dependency, new NoConsent(), new AppUpdateService(), location, gpu);
-                    var vm = new MainViewModel(new HomeViewModel(workspace), downloader, converter, video, audio, new WorkspaceViewModel(workspace), settingsVm, dependency, settings, workspace, new NoConsent(), location);
-                    window = new MediaStudio.MainWindow(vm) { ShowActivated = false, MaxWidth = 1040 };
+                    var vm = new MainViewModel(new HomeViewModel(workspace), downloader, converter, video, audio, new WorkspaceViewModel(workspace), settingsVm, dependency, settings, workspace, new NoConsent(), location, new DownloadHistoryViewModel(downloadHistory));
+                    // The window gets its own coordinator: closing it while a view-model still holds a lease triggers the
+                    // shutdown path, which would permanently cancel the dependency shared with the later checks.
+                    window = new MediaStudio.MainWindow(vm, new DependencyService(), new NoConsent()) { ShowActivated = false, MaxWidth = 1040 };
                     window.Show();
                     window.Left = -30000; window.Top = -30000;
                     if (previewOnly)
@@ -84,7 +89,7 @@ internal static class UiRegression
                         await Flush();
                         Check(vm.IsCompactNavigation == (window.ActualWidth < 1100), "Native compact navigation breakpoint");
                         vm.IsCompactNavigation = size.Width < 1100;
-                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "Settings" })
+                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })
                         {
                             vm.CurrentTab = page;
                             await Flush();
@@ -98,6 +103,8 @@ internal static class UiRegression
                         downloader.DownloadQueue.Add(new DownloadItem { Title = $"ไฟล์ตัวอย่างชื่อยาวสำหรับตรวจการจัดวาง_{i}_ต้นฉบับสำหรับแปลงและดาวน์โหลด.mp4", OutputPath = source, IsAudioOnly = i % 2 == 0, Status = i % 3 == 0 ? TaskState.Completed : TaskState.Failed, StatusMessage = "ตรวจสอบชื่อไฟล์และโฟลเดอร์ปลายทางแล้วลองใหม่" });
                         converter.ConversionList.Add(new ConversionItem { FileName = $"รายการทดสอบชื่อยาวสำหรับตรวจการตัดบรรทัด_{i}.mp4", SourceFilePath = source, OutputPath = source, Status = i % 3 == 0 ? TaskState.Completed : TaskState.Queued, StatusMessage = "พร้อมแปลงไฟล์" });
                     }
+                    for (var i = 0; i < 50; i++)
+                        downloadHistory.Add(new DownloadItem { Title = $"ประวัติดาวน์โหลดชื่อยาวสำหรับตรวจการจัดวางและการตัดบรรทัด_{i}_ต้นฉบับ", Url = "https://example.test/watch?v=" + new string('x', 120) + i, Quality = "1080p", IsAudioOnly = i % 2 == 0 }, source + (i % 5 == 0 ? ".missing" : ""));
                     converter.IsCompressEnabled = true;
                     vm.CurrentTab = "Downloader";
                     await Flush();
@@ -120,12 +127,18 @@ internal static class UiRegression
                         await Flush();
                         Check(vm.IsCompactNavigation == (window.ActualWidth < 1100), "Native compact navigation breakpoint");
                         vm.IsCompactNavigation = size.Width < 1100;
-                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "Settings" })
+                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })
                         {
                             vm.CurrentTab = page;
                             await Flush();
                             Capture(window, Path.Combine(capture, size.Name + "-" + page + "-content.png"), size.Scale, size.Width, size.Height);
                             CheckHorizontalBounds(window);
+                            if (page == "Trimmer")
+                            {
+                                var strip = Descendants(window).OfType<MediaStudio.Views.TrimTimeline>().FirstOrDefault(x => x.IsVisible);
+                                Check(strip != null && strip.ActualWidth > 120 && strip.ActualHeight >= 60 && strip.Duration > 0 && strip.Thumbnails?.Count == 14 && strip.Peaks?.Count > 0,
+                                    $"Trim timeline shows frames and waveform at {size.Name}");
+                            }
                             if (page is "Downloader" or "Converter")
                             {
                                 var queue = Descendants(window).OfType<ListBox>().First(x => x.IsVisible && x.Items.Count == 50);
@@ -150,6 +163,25 @@ internal static class UiRegression
                             }
                         }
                     }
+                    // Same pages with content, rendered in the light and high-contrast palettes at three sizes.
+                    foreach (var theme in new[] { "Light", "HighContrast" })
+                    {
+                        MediaStudio.Services.ThemeService.ApplyEffective(theme);
+                        foreach (var size in matrix.Where(x => x.Name is "1366-150" or "1920-150" or "minimum"))
+                        {
+                            vm.IsCompactNavigation = size.Width < 1100;
+                            window.Width = size.Width; window.Height = size.Height;
+                            await Flush();
+                            foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })
+                            {
+                                vm.CurrentTab = page;
+                                await Flush();
+                                Capture(window, Path.Combine(capture, theme + "-" + size.Name + "-" + page + "-content.png"), size.Scale, size.Width, size.Height);
+                                CheckHorizontalBounds(window);
+                            }
+                        }
+                    }
+                    MediaStudio.Services.ThemeService.ApplyEffective("Dark");
                     vm.CurrentTab = "Downloader";
                     await Flush();
                     var url = Descendants(window).OfType<FrameworkElement>().First(x => x.Name == "UrlTextBox");

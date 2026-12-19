@@ -7,38 +7,8 @@
         <ui:ControlsDictionary />
         <ResourceDictionary Source="Typography.xaml" />
         <ResourceDictionary Source="Spacing.xaml" />
+        <ResourceDictionary Source="Palette.Dark.xaml" />
     </ResourceDictionary.MergedDictionaries>
-
-    <!-- Studio Color Palette -->
-    <Color x:Key="StudioCanvasColor">#0D1017</Color>
-    <Color x:Key="StudioSidebarColor">#11151E</Color>
-    <Color x:Key="StudioSurfaceColor">#161B26</Color>
-    <Color x:Key="StudioSurfaceElevatedColor">#1C2230</Color>
-    <Color x:Key="StudioBorderSubtleColor">#242C3D</Color>
-    <Color x:Key="StudioAccentColor">#3B82F6</Color>
-    <Color x:Key="StudioAccentSoftColor">#223B82F6</Color>
-    <Color x:Key="StudioCyanColor">#22D3EE</Color>
-    <Color x:Key="StudioEmeraldColor">#10B981</Color>
-    <Color x:Key="StudioVioletColor">#8B5CF6</Color>
-    <Color x:Key="StudioAmberColor">#F59E0B</Color>
-
-    <SolidColorBrush x:Key="StudioCanvasBrush" Color="{StaticResource StudioCanvasColor}" />
-    <SolidColorBrush x:Key="StudioSidebarBrush" Color="{StaticResource StudioSidebarColor}" />
-    <SolidColorBrush x:Key="StudioSurfaceBrush" Color="{StaticResource StudioSurfaceColor}" />
-    <SolidColorBrush x:Key="StudioSurfaceElevatedBrush" Color="{StaticResource StudioSurfaceElevatedColor}" />
-    <SolidColorBrush x:Key="StudioBorderSubtleBrush" Color="{StaticResource StudioBorderSubtleColor}" />
-    <SolidColorBrush x:Key="StudioAccentBrush" Color="{StaticResource StudioAccentColor}" />
-    <SolidColorBrush x:Key="StudioAccentSoftBrush" Color="{StaticResource StudioAccentSoftColor}" />
-    <SolidColorBrush x:Key="StudioCyanBrush" Color="{StaticResource StudioCyanColor}" />
-    <SolidColorBrush x:Key="StudioEmeraldBrush" Color="{StaticResource StudioEmeraldColor}" />
-    <SolidColorBrush x:Key="StudioVioletBrush" Color="{StaticResource StudioVioletColor}" />
-    <SolidColorBrush x:Key="StudioAmberBrush" Color="{StaticResource StudioAmberColor}" />
-
-    <LinearGradientBrush x:Key="StudioHeroGradientBrush" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#192234" Offset="0" />
-        <GradientStop Color="#141925" Offset="0.6" />
-        <GradientStop Color="#111621" Offset="1" />
-    </LinearGradientBrush>
 
     <!-- Typography Styles -->
     <Style x:Key="SecondaryText" TargetType="TextBlock">
@@ -65,29 +35,29 @@
 
     <!-- Surface & Card Styles -->
     <Style x:Key="Surface" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource StudioSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource StudioBorderSubtleBrush}" />
+        <Setter Property="Background" Value="{DynamicResource StudioSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource StudioSurfaceRadius}" />
         <Setter Property="Padding" Value="{StaticResource StudioSurfacePadding}" />
         <Setter Property="Margin" Value="{StaticResource StudioSurfaceMargin}" />
     </Style>
     <Style x:Key="SubtleSurface" TargetType="Border">
-        <Setter Property="Background" Value="{StaticResource StudioSurfaceElevatedBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource StudioBorderSubtleBrush}" />
+        <Setter Property="Background" Value="{DynamicResource StudioSurfaceElevatedBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="{StaticResource StudioSubtleRadius}" />
         <Setter Property="Padding" Value="12" />
     </Style>
     <Style x:Key="HeroSurface" TargetType="Border" BasedOn="{StaticResource Surface}">
-        <Setter Property="Background" Value="{StaticResource StudioHeroGradientBrush}" />
-        <Setter Property="BorderBrush" Value="#2A364F" />
+        <Setter Property="Background" Value="{DynamicResource StudioHeroGradientBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource StudioHeroBorderBrush}" />
     </Style>
 
     <!-- Interactive Tool Card Button Style -->
     <Style x:Key="StudioTileButton" TargetType="{x:Type ui:Button}" BasedOn="{StaticResource {x:Type ui:Button}}">
-        <Setter Property="Background" Value="{StaticResource StudioSurfaceBrush}" />
-        <Setter Property="BorderBrush" Value="{StaticResource StudioBorderSubtleBrush}" />
+        <Setter Property="Background" Value="{DynamicResource StudioSurfaceBrush}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource StudioBorderSubtleBrush}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="12" />
         <Setter Property="Padding" Value="18" />

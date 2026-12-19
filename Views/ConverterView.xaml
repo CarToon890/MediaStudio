@@ -19,17 +19,17 @@
                 <StackPanel>
                     <!-- Dashed Drop Zone -->
                     <Grid Margin="0,0,0,14">
-                        <Rectangle RadiusX="10" RadiusY="10" Fill="{StaticResource StudioSurfaceElevatedBrush}"
-                                   Stroke="#3B4863" StrokeThickness="1.5" StrokeDashArray="5 4" />
+                        <Rectangle RadiusX="10" RadiusY="10" Fill="{DynamicResource StudioSurfaceElevatedBrush}"
+                                   Stroke="{DynamicResource StudioDropStrokeBrush}" StrokeThickness="1.5" StrokeDashArray="5 4" />
                         <Grid Margin="16,14">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10" Background="#1E8B5CF6"
-                                    BorderBrush="#338B5CF6" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
-                                <ui:SymbolIcon Symbol="ArrowUpload24" FontSize="20" Foreground="{StaticResource StudioVioletBrush}" />
+                            <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10" Background="{DynamicResource StudioVioletTintBrush}"
+                                    BorderBrush="{DynamicResource StudioVioletTintBorderBrush}" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="ArrowUpload24" FontSize="20" Foreground="{DynamicResource StudioVioletBrush}" />
                             </Border>
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                                 <TextBlock Text="ลากไฟล์มาวางที่นี่ หรือกดปุ่มเพิ่มไฟล์" FontSize="14.5" FontWeight="SemiBold" />
@@ -47,14 +47,23 @@
                                   MinWidth="160" HorizontalAlignment="Left" AutomationProperties.Name="รูปแบบผลลัพธ์" />
                     </StackPanel>
 
+                    <WrapPanel Margin="0,10,0,0">
+                        <TextBlock Text="ทางลัดส่งแชต:" VerticalAlignment="Center" Margin="0,0,10,0" Style="{StaticResource SecondaryText}" />
+                        <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}" Margin="0,0,8,0"
+                                   Content="{Binding DiscordPresetLabel}" Command="{Binding ApplyUploadLimitCommand}" CommandParameter="{Binding DiscordLimit}"
+                                   AutomationProperties.Name="บีบอัดให้ไม่เกินขนาดอัปโหลดของ Discord" />
+                        <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                   Content="{Binding LinePresetLabel}" Command="{Binding ApplyUploadLimitCommand}" CommandParameter="{Binding LineLimit}"
+                                   AutomationProperties.Name="บีบอัดให้ไม่เกินขนาดที่ตั้งไว้สำหรับ LINE" />
+                    </WrapPanel>
                     <CheckBox Content="บีบอัดวิดีโอ (MP4 / MKV)" IsChecked="{Binding IsCompressEnabled}" IsEnabled="{Binding CanCompressVideo}" Margin="0,10,0,0" />
                     <Border Style="{StaticResource SubtleSurface}" Padding="14,10" Margin="0,10,0,0"
                             Visibility="{Binding IsCompressEnabled, Converter={StaticResource BooleanToVisibilityConverter}}">
                         <StackPanel>
-                            <TextBlock Text="{Binding TargetSizeMb, StringFormat='ขนาดเป้าหมาย {0} MB'}" FontWeight="SemiBold" Foreground="{StaticResource StudioVioletBrush}" />
+                            <TextBlock Text="{Binding TargetSizeMb, StringFormat='ขนาดเป้าหมาย {0} MB'}" FontWeight="SemiBold" Foreground="{DynamicResource StudioVioletBrush}" />
                             <Slider Minimum="5" Maximum="100" TickFrequency="5" IsSnapToTickEnabled="True" Value="{Binding TargetSizeMb}"
                                     AutomationProperties.Name="ขนาดเป้าหมายเป็นเมกะไบต์" Margin="0,4" />
-                            <TextBlock Text="ขนาดเป็นค่าประมาณ คุณภาพอาจลดลงเมื่อเลือกไฟล์เล็ก" Style="{StaticResource SecondaryText}" />
+                            <TextBlock Text="ไฟล์จะไม่เกินขนาดเป้าหมาย แต่คุณภาพอาจลดลงเมื่อเลือกไฟล์เล็ก" Style="{StaticResource SecondaryText}" />
                         </StackPanel>
                     </Border>
 
@@ -112,7 +121,7 @@
                                             <ui:TextBlock TextWrapping="Wrap" Text="{Binding FileName}" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
                                             <WrapPanel Margin="0,2,0,0">
                                                 <ui:TextBlock TextWrapping="Wrap" Text="{Binding FileSizeFormatted, StringFormat='ขนาดต้นฉบับ: {0}  |  '}" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                                <ui:TextBlock TextWrapping="Wrap" Text="{Binding TargetFormat, StringFormat='แปลงเป็น: {0}'}" FontSize="12.5" Foreground="{StaticResource StudioVioletBrush}" FontWeight="SemiBold" />
+                                                <ui:TextBlock TextWrapping="Wrap" Text="{Binding TargetFormat, StringFormat='แปลงเป็น: {0}'}" FontSize="12.5" Foreground="{DynamicResource StudioVioletBrush}" FontWeight="SemiBold" />
                                                 <ui:TextBlock TextWrapping="Wrap" Text="{Binding StatusMessage, StringFormat='  •  {0}'}" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                             </WrapPanel>
                                         </StackPanel>
@@ -121,16 +130,16 @@
                                             <Border CornerRadius="99" Padding="9,3" HorizontalAlignment="Right">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="#1E8B5CF6" />
+                                                        <Setter Property="Background" Value="{DynamicResource StudioVioletTintBrush}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsCompleted}" Value="True">
-                                                                <Setter Property="Background" Value="#1E10B981" />
+                                                                <Setter Property="Background" Value="{DynamicResource StudioEmeraldTintBrush}" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding Status}" Value="Failed">
-                                                                <Setter Property="Background" Value="#1EF59E0B" />
+                                                                <Setter Property="Background" Value="{DynamicResource StudioAmberTintBrush}" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding Status}" Value="Cancelled">
-                                                                <Setter Property="Background" Value="#2464748B" />
+                                                                <Setter Property="Background" Value="{DynamicResource StudioSlateTintBrush}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -138,13 +147,13 @@
                                                 <TextBlock Text="{Binding StatusLabel}" FontSize="11.5" FontWeight="SemiBold">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource StudioVioletBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource StudioVioletBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsCompleted}" Value="True">
-                                                                    <Setter Property="Foreground" Value="{StaticResource StudioEmeraldBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource StudioEmeraldBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Failed">
-                                                                    <Setter Property="Foreground" Value="{StaticResource StudioAmberBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource StudioAmberBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Cancelled">
                                                                     <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -155,7 +164,7 @@
                                                 </TextBlock>
                                             </Border>
                                             <TextBlock Text="{Binding Progress, StringFormat='{}{0:F0}%'}" Style="{StaticResource MonoTimecodeText}"
-                                                       FontSize="12" Foreground="{StaticResource StudioVioletBrush}" HorizontalAlignment="Right" Margin="0,4,0,0"
+                                                       FontSize="12" Foreground="{DynamicResource StudioVioletBrush}" HorizontalAlignment="Right" Margin="0,4,0,0"
                                                        Visibility="{Binding IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}" />
                                         </StackPanel>
 

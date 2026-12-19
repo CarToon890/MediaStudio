@@ -23,19 +23,19 @@
                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                         <Border Grid.Column="1" CornerRadius="99" Padding="12,6" VerticalAlignment="Top"
-                                Background="#1A10B981" BorderBrush="#4410B981" BorderThickness="1"
+                                Background="{DynamicResource StudioEmeraldTintBrush}" BorderBrush="{DynamicResource StudioEmeraldTintBorderBrush}" BorderThickness="1"
                                 Visibility="{Binding EnginesReady, Converter={StaticResource BooleanToVisibilityConverter}}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Ellipse Width="7" Height="7" Fill="{StaticResource StudioEmeraldBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
-                                <TextBlock Text="ระบบพร้อมใช้งาน" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource StudioEmeraldBrush}" />
+                                <Ellipse Width="7" Height="7" Fill="{DynamicResource StudioEmeraldBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                <TextBlock Text="ระบบพร้อมใช้งาน" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource StudioEmeraldBrush}" />
                             </StackPanel>
                         </Border>
                     </Grid>
 
                     <!-- Engine Setup Prompt (Visible when engines not ready) -->
                     <Border Grid.Row="1" Margin="0,16,0,0" Padding="16" CornerRadius="10"
-                            Background="{StaticResource StudioSurfaceElevatedBrush}"
-                            BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1"
+                            Background="{DynamicResource StudioSurfaceElevatedBrush}"
+                            BorderBrush="{DynamicResource StudioBorderSubtleBrush}" BorderThickness="1"
                             Visibility="{Binding EnginesReady, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                         <Grid>
                             <Grid.RowDefinitions>
@@ -80,9 +80,9 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Width="48" Height="48" CornerRadius="10" Background="#1E3B82F6" BorderBrush="#333B82F6" BorderThickness="1"
+                        <Border Width="48" Height="48" CornerRadius="10" Background="{DynamicResource StudioAccentTintBrush}" BorderBrush="{DynamicResource StudioAccentTintBorderBrush}" BorderThickness="1"
                                 Margin="0,0,16,0" VerticalAlignment="Center">
-                            <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="24" Foreground="{StaticResource StudioAccentBrush}" />
+                            <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="24" Foreground="{DynamicResource StudioAccentBrush}" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <ui:TextBlock TextWrapping="Wrap" Text="ดาวน์โหลดมีเดีย" FontSize="16" FontWeight="SemiBold" />
@@ -101,9 +101,9 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Width="48" Height="48" CornerRadius="10" Background="#1E8B5CF6" BorderBrush="#338B5CF6" BorderThickness="1"
+                        <Border Width="48" Height="48" CornerRadius="10" Background="{DynamicResource StudioVioletTintBrush}" BorderBrush="{DynamicResource StudioVioletTintBorderBrush}" BorderThickness="1"
                                 Margin="0,0,16,0" VerticalAlignment="Center">
-                            <ui:SymbolIcon Symbol="ArrowSync24" FontSize="24" Foreground="{StaticResource StudioVioletBrush}" />
+                            <ui:SymbolIcon Symbol="ArrowSync24" FontSize="24" Foreground="{DynamicResource StudioVioletBrush}" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <ui:TextBlock TextWrapping="Wrap" Text="แปลงและบีบอัด" FontSize="16" FontWeight="SemiBold" />
@@ -122,9 +122,9 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Width="48" Height="48" CornerRadius="10" Background="#1E10B981" BorderBrush="#3310B981" BorderThickness="1"
+                        <Border Width="48" Height="48" CornerRadius="10" Background="{DynamicResource StudioEmeraldTintBrush}" BorderBrush="{DynamicResource StudioEmeraldTintBorderBrush}" BorderThickness="1"
                                 Margin="0,0,16,0" VerticalAlignment="Center">
-                            <ui:SymbolIcon Symbol="Video24" FontSize="24" Foreground="{StaticResource StudioEmeraldBrush}" />
+                            <ui:SymbolIcon Symbol="Video24" FontSize="24" Foreground="{DynamicResource StudioEmeraldBrush}" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <ui:TextBlock TextWrapping="Wrap" Text="ตัดวิดีโอ" FontSize="16" FontWeight="SemiBold" />
@@ -143,9 +143,9 @@
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <Border Width="48" Height="48" CornerRadius="10" Background="#1E22D3EE" BorderBrush="#3322D3EE" BorderThickness="1"
+                        <Border Width="48" Height="48" CornerRadius="10" Background="{DynamicResource StudioCyanTintBrush}" BorderBrush="{DynamicResource StudioCyanTintBorderBrush}" BorderThickness="1"
                                 Margin="0,0,16,0" VerticalAlignment="Center">
-                            <ui:SymbolIcon Symbol="MusicNote224" FontSize="24" Foreground="{StaticResource StudioCyanBrush}" />
+                            <ui:SymbolIcon Symbol="MusicNote224" FontSize="24" Foreground="{DynamicResource StudioCyanBrush}" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
                             <ui:TextBlock TextWrapping="Wrap" Text="ตัดและปรับเสียง" FontSize="16" FontWeight="SemiBold" />
@@ -194,9 +194,9 @@
                                             </WrapPanel>
                                         </StackPanel>
                                         <Border Grid.Column="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center"
-                                                Background="{StaticResource StudioAccentSoftBrush}">
+                                                Background="{DynamicResource StudioAccentSoftBrush}">
                                             <ui:TextBlock Text="{Binding KindLabel}" FontSize="11.5" FontWeight="SemiBold"
-                                                          Foreground="{StaticResource StudioAccentBrush}" />
+                                                          Foreground="{DynamicResource StudioAccentBrush}" />
                                         </Border>
                                     </Grid>
                                 </Border>
@@ -211,19 +211,19 @@
                 <UniformGrid Columns="3" Margin="0,8,0,0">
                     <Border Style="{StaticResource SubtleSurface}" Margin="0,0,6,0">
                         <StackPanel>
-                            <ui:TextBlock TextWrapping="Wrap" Text="1 · เตรียมระบบ" FontWeight="SemiBold" Foreground="{StaticResource StudioAccentBrush}" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="1 · เตรียมระบบ" FontWeight="SemiBold" Foreground="{DynamicResource StudioAccentBrush}" />
                             <ui:TextBlock Text="ดาวน์โหลดส่วนประกอบที่จำเป็นในครั้งแรก" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource SubtleSurface}" Margin="3,0">
                         <StackPanel>
-                            <ui:TextBlock TextWrapping="Wrap" Text="2 · เลือกเครื่องมือ" FontWeight="SemiBold" Foreground="{StaticResource StudioEmeraldBrush}" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="2 · เลือกเครื่องมือ" FontWeight="SemiBold" Foreground="{DynamicResource StudioEmeraldBrush}" />
                             <ui:TextBlock Text="เลือกงานจากการ์ดด้านบนแล้วเพิ่มไฟล์หรือลิงก์" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </Border>
                     <Border Style="{StaticResource SubtleSurface}" Margin="6,0,0,0">
                         <StackPanel>
-                            <ui:TextBlock TextWrapping="Wrap" Text="3 · ใช้งานผลลัพธ์ต่อ" FontWeight="SemiBold" Foreground="{StaticResource StudioCyanBrush}" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="3 · ใช้งานผลลัพธ์ต่อ" FontWeight="SemiBold" Foreground="{DynamicResource StudioCyanBrush}" />
                             <ui:TextBlock Text="เปิดไฟล์หรือส่งต่อจากคลังงานโดยไม่ต้องเลือกใหม่" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                     </Border>

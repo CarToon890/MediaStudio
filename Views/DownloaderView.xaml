@@ -17,8 +17,8 @@
             <Border Style="{StaticResource Surface}">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                        <Border Width="28" Height="28" CornerRadius="7" Background="#1E3B82F6" Margin="0,0,10,0">
-                            <TextBlock Text="1" FontWeight="Bold" Foreground="{StaticResource StudioAccentBrush}"
+                        <Border Width="28" Height="28" CornerRadius="7" Background="{DynamicResource StudioAccentTintBrush}" Margin="0,0,10,0">
+                            <TextBlock Text="1" FontWeight="Bold" Foreground="{DynamicResource StudioAccentBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <TextBlock Text="วางลิงก์สื่อที่ต้องการดาวน์โหลด" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -29,7 +29,7 @@
                             <KeyBinding Key="Return" Command="{Binding FetchInfoCommand}" />
                         </ui:TextBox.InputBindings>
                     </ui:TextBox>
-                    <TextBlock Text="{Binding UrlError}" Margin="0,8,0,0" Foreground="{StaticResource StudioAmberBrush}"
+                    <TextBlock Text="{Binding UrlError}" Margin="0,8,0,0" Foreground="{DynamicResource StudioAmberBrush}"
                                Visibility="{Binding HasUrlError, Converter={StaticResource BooleanToVisibilityConverter}}"
                                AutomationProperties.LiveSetting="Polite" />
                     <WrapPanel Margin="0,12,0,0">
@@ -52,8 +52,8 @@
                     Visibility="{Binding HasMediaInfo, Converter={StaticResource BooleanToVisibilityConverter}}">
                 <StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
-                        <Border Width="28" Height="28" CornerRadius="7" Background="#1E10B981" Margin="0,0,10,0">
-                            <TextBlock Text="2" FontWeight="Bold" Foreground="{StaticResource StudioEmeraldBrush}"
+                        <Border Width="28" Height="28" CornerRadius="7" Background="{DynamicResource StudioEmeraldTintBrush}" Margin="0,0,10,0">
+                            <TextBlock Text="2" FontWeight="Bold" Foreground="{DynamicResource StudioEmeraldBrush}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
                         <TextBlock Text="ตรวจชื่อ คุณภาพ และปลายทาง" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -88,7 +88,7 @@
                     <TextBlock Text="ชื่อไฟล์ที่จะบันทึก" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,4" />
                     <ui:TextBox x:Name="FileNameTextBox" Text="{Binding OutputFileName, UpdateSourceTrigger=PropertyChanged}"
                                 AutomationProperties.Name="ชื่อไฟล์ที่จะบันทึก" />
-                    <TextBlock Text="{Binding FileNameError}" Margin="0,4,0,0" Foreground="{StaticResource StudioAmberBrush}"
+                    <TextBlock Text="{Binding FileNameError}" Margin="0,4,0,0" Foreground="{DynamicResource StudioAmberBrush}"
                                Visibility="{Binding HasFileNameError, Converter={StaticResource BooleanToVisibilityConverter}}" />
 
                     <WrapPanel Margin="0,14,0,0">
@@ -152,16 +152,16 @@
                                             <Border CornerRadius="99" Padding="9,3" HorizontalAlignment="Right">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="Background" Value="#1E3B82F6" />
+                                                        <Setter Property="Background" Value="{DynamicResource StudioAccentTintBrush}" />
                                                         <Style.Triggers>
                                                             <DataTrigger Binding="{Binding IsCompleted}" Value="True">
-                                                                <Setter Property="Background" Value="#1E10B981" />
+                                                                <Setter Property="Background" Value="{DynamicResource StudioEmeraldTintBrush}" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding Status}" Value="Failed">
-                                                                <Setter Property="Background" Value="#1EF59E0B" />
+                                                                <Setter Property="Background" Value="{DynamicResource StudioAmberTintBrush}" />
                                                             </DataTrigger>
                                                             <DataTrigger Binding="{Binding Status}" Value="Cancelled">
-                                                                <Setter Property="Background" Value="#2464748B" />
+                                                                <Setter Property="Background" Value="{DynamicResource StudioSlateTintBrush}" />
                                                             </DataTrigger>
                                                         </Style.Triggers>
                                                     </Style>
@@ -169,13 +169,13 @@
                                                 <TextBlock Text="{Binding StatusLabel}" FontSize="11.5" FontWeight="SemiBold">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
-                                                            <Setter Property="Foreground" Value="{StaticResource StudioAccentBrush}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource StudioAccentBrush}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding IsCompleted}" Value="True">
-                                                                    <Setter Property="Foreground" Value="{StaticResource StudioEmeraldBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource StudioEmeraldBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Failed">
-                                                                    <Setter Property="Foreground" Value="{StaticResource StudioAmberBrush}" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource StudioAmberBrush}" />
                                                                 </DataTrigger>
                                                                 <DataTrigger Binding="{Binding Status}" Value="Cancelled">
                                                                     <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -188,7 +188,7 @@
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,0,0"
                                                         Visibility="{Binding IsRunning, Converter={StaticResource BooleanToVisibilityConverter}}">
                                                 <TextBlock Text="{Binding Progress, StringFormat='{}{0:F0}%'}" Style="{StaticResource MonoTimecodeText}"
-                                                           FontSize="12" Foreground="{StaticResource StudioCyanBrush}" />
+                                                           FontSize="12" Foreground="{DynamicResource StudioCyanBrush}" />
                                                 <TextBlock Text="{Binding Speed, StringFormat=' • {0}'}" FontSize="11.5"
                                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}" VerticalAlignment="Center" />
                                                 <TextBlock Text="{Binding Eta, StringFormat=' • ETA {0}'}" FontSize="11.5"

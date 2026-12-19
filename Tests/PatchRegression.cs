@@ -135,6 +135,6 @@ internal static class PatchRegression
         public override Task<TimeSpan> GetDurationAsync(string path, CancellationToken ct = default) => Task.FromResult(Duration);
         public override Task<AudioWaveformResult> AnalyzeAudioAsync(string path, int peakCount = 900, CancellationToken ct = default) => Analyze(path, ct);
         public override Task<MediaOperationResult> TrimVideoAsync(string path, TimeSpan start, TimeSpan end, string output, CancellationToken ct = default) => Trim();
-        public override Task<MediaOperationResult> TrimAudioAsync(string path, TimeSpan start, TimeSpan end, string output, string format, double volumePercent = 100, CancellationToken ct = default) => Trim();
+        public override Task<MediaOperationResult> TrimAudioAsync(string path, TimeSpan start, TimeSpan end, string output, string format, double volumePercent = 100, bool fadeEdges = false, CancellationToken ct = default) => Trim();
     }
 }

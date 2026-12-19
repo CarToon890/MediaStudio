@@ -29,6 +29,7 @@ public partial class App : Application
         serviceCollection.AddSingleton<GpuCapabilityService>();
         serviceCollection.AddSingleton<FFmpegService>();
         serviceCollection.AddSingleton<MediaWorkspace>();
+        serviceCollection.AddSingleton<DownloadHistoryService>();
         serviceCollection.AddSingleton<IConfirmationService, ConfirmationService>();
         serviceCollection.AddSingleton<IAppUpdateService, AppUpdateService>();
 
@@ -41,6 +42,7 @@ public partial class App : Application
         serviceCollection.AddSingleton<SettingsViewModel>();
         serviceCollection.AddSingleton<AudioTrimmerViewModel>();
         serviceCollection.AddSingleton<WorkspaceViewModel>();
+        serviceCollection.AddSingleton<DownloadHistoryViewModel>();
         serviceCollection.AddSingleton<HomeViewModel>();
 
         // Register MainWindow
@@ -48,12 +50,18 @@ public partial class App : Application
 
         Services = serviceCollection.BuildServiceProvider();
 
+        var appSettings = Services.GetRequiredService<SettingsService>();
+        ThemeService.Apply(appSettings.Settings.ThemeMode);
+        ThemeService.Watch(() => appSettings.Settings.ThemeMode);
+
         var mainWindow = Services.GetRequiredService<MainWindow>();
         mainWindow.Show();
         UpdateBootstrapper.CompleteNormalStartup(e.Args);
     }
     protected override void OnExit(ExitEventArgs e)
     {
+        // Windows sign-out/shutdown or a forced exit bypasses the window prompt: still stop child processes.
+        (Services?.GetService<DependencyService>())?.Operations.RequestShutdown();
         if (Services is IDisposable disposable) disposable.Dispose();
         base.OnExit(e);
     }

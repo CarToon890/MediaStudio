@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Interop;
 using System.Runtime.InteropServices;
+using MediaStudio.Services;
 using MediaStudio.ViewModels;
 using Wpf.Ui.Controls;
 
@@ -8,8 +9,15 @@ namespace MediaStudio;
 
 public partial class MainWindow : FluentWindow
 {
-    public MainWindow(MainViewModel viewModel)
+    private readonly OperationCoordinator _operations;
+    private readonly IConfirmationService _confirmation;
+    private bool _closeApproved;
+    private bool _shuttingDown;
+
+    public MainWindow(MainViewModel viewModel, DependencyService dependencies, IConfirmationService confirmation)
     {
+        _operations = dependencies.Operations;
+        _confirmation = confirmation;
         DataContext = viewModel;
         InitializeComponent();
         SizeChanged += (_, _) => viewModel.IsCompactNavigation = ActualWidth < 1100;
@@ -17,8 +25,29 @@ public partial class MainWindow : FluentWindow
         DpiChanged += (_, _) => Dispatcher.BeginInvoke(new Action(() => FitWorkArea(false)));
         SystemParameters.StaticPropertyChanged += OnDisplaySettingsChanged;
         Closed += (_, _) => SystemParameters.StaticPropertyChanged -= OnDisplaySettingsChanged;
+        Activated += (_, _) => viewModel.CheckClipboard();
         Loaded += async (_, _) => await viewModel.InitializeOnStartupAsync();
     }
+    protected override void OnClosing(System.ComponentModel.CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (e.Cancel || _closeApproved || !_operations.HasWorkers) return;
+        // Work is still running: keep the window until the user agrees and every job has stopped and cleaned up.
+        e.Cancel = true;
+        if (_shuttingDown || !_confirmation.ConfirmCloseWhileBusy()) return;
+        _ = ShutdownAndCloseAsync();
+    }
+
+    private async Task ShutdownAndCloseAsync()
+    {
+        _shuttingDown = true;
+        IsEnabled = false;
+        try { await _operations.ShutdownAsync(TimeSpan.FromSeconds(15)); }
+        catch { }
+        _closeApproved = true;
+        Close();
+    }
+
     [StructLayout(LayoutKind.Sequential)] private struct Rect { public int Left, Top, Right, Bottom; }
     [StructLayout(LayoutKind.Sequential)] private struct MonitorInfo { public int Size; public Rect Monitor, Work; public uint Flags; }
     [DllImport("user32.dll")] private static extern nint MonitorFromWindow(nint window, uint flags);
