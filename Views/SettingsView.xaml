@@ -38,6 +38,24 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Appearance -->
+                <Border Style="{StaticResource Surface}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="16" />
+                            <ColumnDefinition Width="220" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0">
+                            <ui:TextBlock TextWrapping="Wrap" Text="ธีมสี" FontSize="15" FontWeight="SemiBold" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="ตามระบบ Windows จะสลับสว่าง/มืดเองเมื่อคุณเปลี่ยนธีมใน Windows และใช้ธีมคอนทราสต์สูงของ Windows ให้โดยอัตโนมัติ"
+                                          Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <ComboBox Grid.Column="2" VerticalAlignment="Center" ItemsSource="{Binding ThemeOptions}" DisplayMemberPath="Label"
+                                  SelectedValuePath="Value" SelectedValue="{Binding ThemeMode}" AutomationProperties.Name="ธีมสี" />
+                    </Grid>
+                </Border>
+
                 <!-- 2. Hardware Acceleration Card -->
                 <Border Style="{StaticResource Surface}">
                     <Grid>

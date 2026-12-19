@@ -56,6 +56,21 @@ public class SettingsViewModel : ObservableObject
         }
     }
 
+    public IReadOnlyList<ThemeOption> ThemeOptions => ThemeService.Options;
+    private string _themeMode = ThemeService.System;
+    public string ThemeMode
+    {
+        get => _themeMode;
+        set
+        {
+            var normalized = ThemeService.Normalize(value);
+            if (!SetProperty(ref _themeMode, normalized)) return;
+            _settingsService.Settings.ThemeMode = normalized;
+            _settingsService.SaveSettings();
+            ThemeService.Apply(normalized);
+        }
+    }
+
     private bool _watchClipboardLinks;
     public bool WatchClipboardLinks
     {
@@ -123,6 +138,7 @@ public class SettingsViewModel : ObservableObject
         settingsService.OutputDirectoryChanged += () => OnPropertyChanged(nameof(DownloadPath));
         _enableHardwareAcceleration = _settingsService.Settings.EnableHardwareAcceleration;
         _autoUpdateYtDlp = _settingsService.Settings.AutoUpdateYtDlp;
+        _themeMode = ThemeService.Normalize(_settingsService.Settings.ThemeMode);
         _watchClipboardLinks = _settingsService.Settings.WatchClipboardLinks;
 
         BrowseDownloadFolderCommand = OutputLocation.BrowseCommand;

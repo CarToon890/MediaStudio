@@ -50,6 +50,10 @@ public partial class App : Application
 
         Services = serviceCollection.BuildServiceProvider();
 
+        var appSettings = Services.GetRequiredService<SettingsService>();
+        ThemeService.Apply(appSettings.Settings.ThemeMode);
+        ThemeService.Watch(() => appSettings.Settings.ThemeMode);
+
         var mainWindow = Services.GetRequiredService<MainWindow>();
         mainWindow.Show();
         UpdateBootstrapper.CompleteNormalStartup(e.Args);

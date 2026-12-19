@@ -133,7 +133,55 @@ public static class Release130Regression
             var missing = used.Where(k => !keys.Contains(k)).ToList();
             Check(missing.Count == 0, $"{Path.GetFileName(palette)} lacks: {string.Join(", ", missing)}");
         }
-        Console.WriteLine($"PASS: palette consistency ({used.Count} colour roles in {pages.Count} pages, {palettes.Length} palette(s))");
+        // every palette must define exactly the same roles, otherwise switching themes would drop colours
+        var sets = palettes.ToDictionary(Path.GetFileName, p => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(p), "x:Key=\"(Studio\\w+)\"").Select(m => m.Groups[1].Value).ToHashSet())!;
+        var reference = sets.First().Value;
+        foreach (var (name, set) in sets) Check(set.SetEquals(reference), $"{name} defines a different set of roles ({string.Join(", ", set.Except(reference).Concat(reference.Except(set)))})");
+
+        // readable text: the colours used for text on surfaces must keep 4.5:1 in the light palette (dark palette is reported, not enforced here)
+        foreach (var palette in palettes.Where(p => p.Contains("Light") || p.Contains("Dark")))
+        {
+            var colors = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(palette), "x:Key=\"Studio(\\w+)Brush\" Color=\"#([0-9A-Fa-f]{6,8})\"")
+                .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value[^6..]);
+            foreach (var text in new[] { "Accent", "Cyan", "Emerald", "Violet", "Amber" })
+                foreach (var background in new[] { "Surface", "SurfaceElevated", "Canvas" })
+                {
+                    var ratio = Contrast(colors[text], colors[background]);
+                    var line = $"{Path.GetFileName(palette)}: {text} on {background} = {ratio:F2}:1";
+                    if (palette.Contains("Light")) Check(ratio >= 4.5, line + " is below 4.5:1");
+                    else if (ratio < 4.5) Console.WriteLine("NOTE " + line + " (dark palette, unchanged)");
+                }
+        }
+        Console.WriteLine($"PASS: palette consistency ({used.Count} colour roles in {pages.Count} pages, {palettes.Length} palette(s), same roles everywhere, light text contrast)");
+    }
+
+    private static double Contrast(string foregroundHex, string backgroundHex)
+    {
+        static double Lum(string hex)
+        {
+            double Channel(int shift) { var v = ((Convert.ToInt32(hex, 16) >> shift) & 0xFF) / 255d; return v <= 0.03928 ? v / 12.92 : Math.Pow((v + 0.055) / 1.055, 2.4); }
+            return 0.2126 * Channel(16) + 0.7152 * Channel(8) + 0.0722 * Channel(0);
+        }
+        var a = Lum(foregroundHex); var b = Lum(backgroundHex);
+        return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+    }
+
+    public static void RunThemeChoice(string root)
+    {
+        Check(ThemeService.Effective("System", true, false) == "Light" && ThemeService.Effective("System", false, false) == "Dark", "System follows Windows");
+        Check(ThemeService.Effective("Light", false, false) == "Light" && ThemeService.Effective("Dark", true, false) == "Dark", "An explicit choice wins over Windows");
+        Check(ThemeService.Effective("Light", true, true) == "HighContrast" && ThemeService.Effective("Dark", false, true) == "HighContrast", "Windows high contrast always wins");
+        Check(ThemeService.Normalize(null) == "System" && ThemeService.Normalize("nonsense") == "System" && ThemeService.Normalize("Light") == "Light", "Unknown values fall back to System");
+        Check(new AppSettings().ThemeMode == "System", "New installs follow Windows");
+        var dir = Path.Combine(root, "theme-settings");
+        var settings = new SettingsService(dir);
+        var vm = new MediaStudio.ViewModels.SettingsViewModel(settings, new DependencyService(), new AskUpdate(() => false), new AppUpdateService());
+        Check(vm.ThemeMode == "System" && vm.ThemeOptions.Count == 3, "Settings offer three theme choices");
+        vm.ThemeMode = "Light";
+        Check(new SettingsService(dir).Settings.ThemeMode == "Light", "The theme choice is saved");
+        vm.ThemeMode = "garbage";
+        Check(vm.ThemeMode == "System", "An invalid choice becomes System");
+        Console.WriteLine("PASS: theme choice (System/Light/Dark, high contrast wins, saved)");
     }
 
     public static async Task RunTrimTimelineAsync(string root, string ffmpegPath, DependencyService dependency, string videoWithAudio, string videoWithoutAudio)

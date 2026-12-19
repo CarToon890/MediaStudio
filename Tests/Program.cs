@@ -95,6 +95,7 @@ try
     await Release130Regression.RunClipboardAsync(root, ffmpeg, dependency);
     await Release130Regression.RunHistoryAsync(root);
     Release130Regression.RunPaletteConsistency();
+    Release130Regression.RunThemeChoice(root);
     await TrimAccuracyRegression.RunAsync(root, ffmpegPath, dependency);
     TrimmerShortcutRegression.Run();
 

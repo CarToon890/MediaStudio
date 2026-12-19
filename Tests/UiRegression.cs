@@ -29,7 +29,7 @@ internal static class UiRegression
                 {
                     var data = Directory.CreateDirectory(Path.Combine(root, "ui-settings")).FullName;
                     var output = Directory.CreateDirectory(Path.Combine(data, "โฟลเดอร์ผลลัพธ์สำหรับตรวจชื่อยาวและการตัดบรรทัด")).FullName;
-                    File.WriteAllText(Path.Combine(data, "settings.json"), JsonSerializer.Serialize(new AppSettings { DownloadDirectory = output, AutoUpdateYtDlp = false, WatchClipboardLinks = false, HasSeenEnginePrompt = true, HasCompletedOnboarding = true, LastVisitedTab = "Home" }));
+                    File.WriteAllText(Path.Combine(data, "settings.json"), JsonSerializer.Serialize(new AppSettings { DownloadDirectory = output, AutoUpdateYtDlp = false, WatchClipboardLinks = false, ThemeMode = "Dark", HasSeenEnginePrompt = true, HasCompletedOnboarding = true, LastVisitedTab = "Home" }));
                     var settings = new SettingsService(data);
                     var workspace = new MediaWorkspace(Path.Combine(data, "history.json"));
                     var gpuProbes = 0;
@@ -161,6 +161,25 @@ internal static class UiRegression
                             }
                         }
                     }
+                    // Same pages with content, rendered in the light and high-contrast palettes at three sizes.
+                    foreach (var theme in new[] { "Light", "HighContrast" })
+                    {
+                        MediaStudio.Services.ThemeService.ApplyEffective(theme);
+                        foreach (var size in matrix.Where(x => x.Name is "1366-150" or "1920-150" or "minimum"))
+                        {
+                            vm.IsCompactNavigation = size.Width < 1100;
+                            window.Width = size.Width; window.Height = size.Height;
+                            await Flush();
+                            foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })
+                            {
+                                vm.CurrentTab = page;
+                                await Flush();
+                                Capture(window, Path.Combine(capture, theme + "-" + size.Name + "-" + page + "-content.png"), size.Scale, size.Width, size.Height);
+                                CheckHorizontalBounds(window);
+                            }
+                        }
+                    }
+                    MediaStudio.Services.ThemeService.ApplyEffective("Dark");
                     vm.CurrentTab = "Downloader";
                     await Flush();
                     var url = Descendants(window).OfType<FrameworkElement>().First(x => x.Name == "UrlTextBox");
