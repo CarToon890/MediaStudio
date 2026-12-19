@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Windows;
+using System.Windows.Media;
 using Microsoft.Win32;
 using Wpf.Ui.Appearance;
 using Wpf.Ui.Controls;
@@ -54,13 +55,22 @@ public static class ThemeService
     {
         var app = Application.Current;
         if (app == null) { CurrentEffective = effective; return; }
-        var merged = app.Resources.MergedDictionaries;
-        var index = merged.ToList().FindIndex(d => d.Source != null && d.Source.OriginalString.Contains("Palette.", StringComparison.OrdinalIgnoreCase));
-        var uri = new Uri($"pack://application:,,,/MediaStudio;component/Themes/Palette.{effective}.xaml", UriKind.Absolute);
-        if (index >= 0 && merged[index].Source != uri) merged[index] = new ResourceDictionary { Source = uri };
-        else if (index < 0) merged.Add(new ResourceDictionary { Source = uri });
+        // Replace each palette entry by key in the dictionary that owns it. A keyed replacement notifies every element that
+        // looks the key up (existing pages included); swapping a whole merged dictionary does not.
+        var target = new ResourceDictionary { Source = new Uri($"pack://application:,,,/MediaStudio;component/Themes/Palette.{effective}.xaml", UriKind.Absolute) };
+        var owners = new[] { app.Resources }.Concat(app.Resources.MergedDictionaries).ToList();
+        foreach (var key in target.Keys.OfType<string>())
+        {
+            var owner = owners.FirstOrDefault(d => d.Contains(key) && d[key] is Brush);
+            if (owner != null) owner[key] = target[key];
+        }
         ApplicationThemeManager.Apply(effective switch { "Light" => ApplicationTheme.Light, "HighContrast" => ApplicationTheme.HighContrast, _ => ApplicationTheme.Dark },
             WindowBackdropType.Mica, updateAccent: true);
+        // WPF-UI swaps its theme dictionary's content, which does not reach pages that already exist. Writing each entry to the
+        // application dictionary by key makes every element that looks it up refresh (later writes simply overwrite earlier ones).
+        foreach (var themeDictionary in app.Resources.MergedDictionaries.Where(d => d.Source?.OriginalString.Contains("/Resources/Theme/", StringComparison.OrdinalIgnoreCase) == true).ToList())
+            foreach (var key in themeDictionary.Keys.Cast<object>().ToList())
+                app.Resources[key] = themeDictionary[key];
         CurrentEffective = effective;
     }
 

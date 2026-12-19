@@ -1,34 +1,38 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- High contrast: every role maps to the user's Windows contrast colours, so whatever theme they chose stays readable. -->
-    <SolidColorBrush x:Key="StudioCanvasBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
-    <SolidColorBrush x:Key="StudioSidebarBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
-    <SolidColorBrush x:Key="StudioSurfaceBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
-    <SolidColorBrush x:Key="StudioSurfaceElevatedBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
-    <SolidColorBrush x:Key="StudioBorderSubtleBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
-    <SolidColorBrush x:Key="StudioAccentBrush" Color="{DynamicResource {x:Static SystemColors.HotTrackColorKey}}" />
-    <SolidColorBrush x:Key="StudioAccentSoftBrush" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}" />
-    <SolidColorBrush x:Key="StudioCyanBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
-    <SolidColorBrush x:Key="StudioEmeraldBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
-    <SolidColorBrush x:Key="StudioVioletBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
-    <SolidColorBrush x:Key="StudioAmberBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
-    <SolidColorBrush x:Key="StudioHeroBorderBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
-    <SolidColorBrush x:Key="StudioDropStrokeBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="StudioCanvasBrush" Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="StudioSidebarBrush" Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="StudioSurfaceBrush" Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="StudioSurfaceElevatedBrush" Color="{x:Static SystemColors.WindowColor}" />
+    <SolidColorBrush x:Key="StudioBorderSubtleBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="StudioAccentBrush" Color="{x:Static SystemColors.HotTrackColor}" />
+    <SolidColorBrush x:Key="StudioAccentSoftBrush" Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="StudioCyanBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="StudioEmeraldBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="StudioVioletBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="StudioAmberBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="StudioHeroBorderBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="StudioDropStrokeBrush" Color="{x:Static SystemColors.WindowTextColor}" />
     <SolidColorBrush x:Key="StudioInsetBrush" Color="#000000" />
     <SolidColorBrush x:Key="StudioInsetScrimBrush" Color="#DD000000" />
     <SolidColorBrush x:Key="StudioMediaBackdropBrush" Color="#000000" />
     <SolidColorBrush x:Key="StudioMediaScrimBrush" Color="#DD000000" />
-    <SolidColorBrush x:Key="StudioSlateTintBrush" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}" />
-    <SolidColorBrush x:Key="StudioAccentTintBrush" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}" />
-    <SolidColorBrush x:Key="StudioAccentTintBorderBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
-    <SolidColorBrush x:Key="StudioVioletTintBrush" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}" />
-    <SolidColorBrush x:Key="StudioVioletTintBorderBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
-    <SolidColorBrush x:Key="StudioEmeraldTintBrush" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}" />
-    <SolidColorBrush x:Key="StudioEmeraldTintBorderBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
-    <SolidColorBrush x:Key="StudioCyanTintBrush" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}" />
-    <SolidColorBrush x:Key="StudioCyanTintBorderBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
-    <SolidColorBrush x:Key="StudioAmberTintBrush" Color="{DynamicResource {x:Static SystemColors.ControlColorKey}}" />
-    <SolidColorBrush x:Key="StudioAmberTintBorderBrush" Color="{DynamicResource {x:Static SystemColors.WindowTextColorKey}}" />
+    <SolidColorBrush x:Key="StudioSlateTintBrush" Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="StudioAccentTintBrush" Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="StudioAccentTintBorderBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="StudioVioletTintBrush" Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="StudioVioletTintBorderBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="StudioEmeraldTintBrush" Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="StudioEmeraldTintBorderBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="StudioCyanTintBrush" Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="StudioCyanTintBorderBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="StudioAmberTintBrush" Color="{x:Static SystemColors.ControlColor}" />
+    <SolidColorBrush x:Key="StudioAmberTintBorderBrush" Color="{x:Static SystemColors.WindowTextColor}" />
 
-    <SolidColorBrush x:Key="StudioHeroGradientBrush" Color="{DynamicResource {x:Static SystemColors.WindowColorKey}}" />
+    <LinearGradientBrush x:Key="StudioHeroGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="{x:Static SystemColors.WindowColor}" Offset="0" />
+        <GradientStop Color="{x:Static SystemColors.WindowColor}" Offset="0.6" />
+        <GradientStop Color="{x:Static SystemColors.WindowColor}" Offset="1" />
+    </LinearGradientBrush>
 </ResourceDictionary>
