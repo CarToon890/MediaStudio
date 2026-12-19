@@ -127,6 +127,16 @@ public static class Release130Regression
         Console.WriteLine("PASS: Files page navigation highlight and history date groups");
     }
 
+    public static void RunMotionRules()
+    {
+        Check(UiMotion.PageFade.TotalMilliseconds is >= 150 and <= 250 && UiMotion.PageRise.TotalMilliseconds is >= 150 and <= 250, "Page motion stays within 150-250 ms");
+        Check(UiMotion.PressDown.TotalMilliseconds < UiMotion.PressUp.TotalMilliseconds && UiMotion.PressScale is > 0.9 and < 1, "Press dips quickly and returns a little slower, only slightly");
+        UiMotion.Disabled = true;
+        Check(!UiMotion.Enabled, "Motion can be switched off (tests, and Windows animations off)");
+        UiMotion.Disabled = false;
+        Console.WriteLine("PASS: interface motion rules");
+    }
+
     public static void RunPaletteConsistency()
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);

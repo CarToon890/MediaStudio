@@ -23,6 +23,7 @@ internal static class UiRegression
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.Resources = new ResourceDictionary { Source = new Uri("pack://application:,,,/MediaStudio;component/Themes/StudioResources.xaml") };
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            MediaStudio.Services.UiMotion.Disabled = true; // captures must not show half-faded pages
             Check(Release130Regression.ThemeSwitchProblem(app) == null, "Theme switch must reach existing elements");
             Console.WriteLine("PASS: switching theme changes the colours views look up (dark, light, high contrast)");
             Dispatcher.CurrentDispatcher.BeginInvoke(new Action(async () =>
@@ -198,6 +199,24 @@ internal static class UiRegression
                         }
                     }
                     MediaStudio.Services.ThemeService.ApplyEffective("Dark");
+                    // Motion really runs (page fade/rise, button press) without errors and ends fully visible
+                    MediaStudio.Services.UiMotion.Disabled = false;
+                    foreach (var page in new[] { "Home", "Settings", "Workspace", "Trimmer" })
+                    {
+                        vm.CurrentTab = page;
+                        await Flush();
+                    }
+                    var pressButton = Descendants(window).OfType<System.Windows.Controls.Primitives.ButtonBase>().First(x => x.IsVisible && x.IsLoaded);
+                    pressButton.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent, Source = pressButton });
+                    pressButton.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonUpEvent, Source = pressButton });
+                    await Task.Delay(450);
+                    await Flush();
+                    var shown = Descendants(window).OfType<MediaStudio.Views.TrimmerView>().First(x => x.IsVisible);
+                    Check(Math.Abs(shown.Opacity - 1) < 1e-6, "A page finishes its fade fully opaque");
+                    Check(!(pressButton.RenderTransform is ScaleTransform st) || Math.Abs(st.ScaleX - 1) < 1e-6, "A pressed button returns to normal size");
+                    MediaStudio.Services.UiMotion.Disabled = true;
+                    Console.WriteLine("PASS: interface motion runs and settles");
+
                     // Keyboard control of the trim handles on the real control
                     vm.CurrentTab = "Trimmer";
                     await Flush();

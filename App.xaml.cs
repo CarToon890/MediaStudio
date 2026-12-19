@@ -51,6 +51,7 @@ public partial class App : Application
         Services = serviceCollection.BuildServiceProvider();
 
         var appSettings = Services.GetRequiredService<SettingsService>();
+        UiMotion.Install();
         ThemeService.Apply(appSettings.Settings.ThemeMode);
         ThemeService.Watch(() => appSettings.Settings.ThemeMode);
 
