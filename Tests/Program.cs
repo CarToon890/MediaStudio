@@ -86,6 +86,7 @@ try
     Console.WriteLine("PASS: all six target formats with compression requested");
     await PatchSafetyRegression.RunAsync(root, source, dependency);
     await GpuCapabilityRegression.RunAsync(root, source, dependency);
+    Release130Regression.RunStorageFallback(root);
     await TrimAccuracyRegression.RunAsync(root, ffmpegPath, dependency);
     TrimmerShortcutRegression.Run();
 

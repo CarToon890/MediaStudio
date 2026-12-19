@@ -34,8 +34,7 @@ public class DependencyService
         _httpClient = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
         _httpClient.DefaultRequestHeaders.UserAgent.ParseAdd("MediaStudio/1.0 (Windows NT 10.0; Win64; x64)");
 
-        _binDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "bin");
-        Directory.CreateDirectory(_binDirectory);
+        _binDirectory = ResolveBinDirectory();
 
         YtDlpPath = Path.Combine(_binDirectory, "yt-dlp.exe");
         FFmpegPath = Path.Combine(_binDirectory, "ffmpeg.exe");
@@ -52,6 +51,17 @@ public class DependencyService
             var pathFf = FindInPath("ffmpeg.exe");
             if (!string.IsNullOrEmpty(pathFf)) FFmpegPath = pathFf;
         }
+    }
+
+    // The folder next to the executable may be read-only or on a drive that is gone; the app must still start.
+    private static string ResolveBinDirectory()
+    {
+        var local = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "bin");
+        try { Directory.CreateDirectory(local); return local; }
+        catch { }
+        var fallback = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MediaStudio", "bin");
+        try { Directory.CreateDirectory(fallback); } catch { }
+        return fallback;
     }
 
     public async Task<bool> EnsureDependenciesAsync(IProgress<string>? progress = null, CancellationToken ct = default,

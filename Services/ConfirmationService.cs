@@ -6,6 +6,8 @@ public interface IConfirmationService
 {
     bool ConfirmEngineDownload(bool isRefresh);
     bool ConfirmApplicationUpdate(string currentVersion, string latestVersion);
+    void Notify(string title, string message) { }
+    bool ConfirmCloseWhileBusy() => true;
 }
 
 public sealed class ConfirmationService : IConfirmationService
@@ -20,6 +22,13 @@ public sealed class ConfirmationService : IConfirmationService
         return MessageBox.Show(message, "เตรียมระบบ MediaStudio", MessageBoxButton.YesNo,
             MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     }
+
+    public void Notify(string title, string message) =>
+        MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    public bool ConfirmCloseWhileBusy() =>
+        MessageBox.Show("ยังมีงานดาวน์โหลด แปลง หรือตัดไฟล์ที่กำลังทำงานอยู่\n\nหากปิดโปรแกรมตอนนี้ งานทั้งหมดจะถูกหยุดและไฟล์ที่ทำค้างไว้จะถูกลบ",
+            "ปิด MediaStudio?", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
 
     public bool ConfirmApplicationUpdate(string currentVersion, string latestVersion)
     {

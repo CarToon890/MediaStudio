@@ -122,6 +122,11 @@ public sealed class MainViewModel : ObservableObject
 
     public async Task InitializeOnStartupAsync()
     {
+        if (_settings.StartupNotice is { } notice)
+        {
+            AppStatus = notice;
+            _confirmation.Notify("เปลี่ยนโฟลเดอร์บันทึกอัตโนมัติ", notice);
+        }
         if (_dependencies.IsReady)
         {
             SetReadyState();
