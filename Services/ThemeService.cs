@@ -64,8 +64,11 @@ public static class ThemeService
             var owner = owners.FirstOrDefault(d => d.Contains(key) && d[key] is Brush);
             if (owner != null) owner[key] = target[key];
         }
-        ApplicationThemeManager.Apply(effective switch { "Light" => ApplicationTheme.Light, "HighContrast" => ApplicationTheme.HighContrast, _ => ApplicationTheme.Dark },
-            WindowBackdropType.Mica, updateAccent: true);
+        var wpfTheme = effective switch { "Light" => ApplicationTheme.Light, "HighContrast" => ApplicationTheme.HighContrast, _ => ApplicationTheme.Dark };
+        ApplicationThemeManager.Apply(wpfTheme, WindowBackdropType.Mica, updateAccent: false);
+        // The accent is the app's own clay colour instead of the Windows accent (high contrast keeps the system colours).
+        if (effective != "HighContrast")
+            ApplicationAccentColorManager.Apply(effective == "Light" ? Color.FromRgb(0xA1, 0x57, 0x3E) : Color.FromRgb(0xD9, 0x77, 0x57), wpfTheme);
         // WPF-UI swaps its theme dictionary's content, which does not reach pages that already exist. Writing each entry to the
         // application dictionary by key makes every element that looks it up refresh (later writes simply overwrite earlier ones).
         foreach (var themeDictionary in app.Resources.MergedDictionaries.Where(d => d.Source?.OriginalString.Contains("/Resources/Theme/", StringComparison.OrdinalIgnoreCase) == true).ToList())
