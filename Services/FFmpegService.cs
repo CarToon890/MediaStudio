@@ -103,7 +103,15 @@ public class FFmpegService : IDisposable
             }
             var duration = await GetDurationAsync(item.SourceFilePath, ct);
             ct.ThrowIfCancellationRequested();
-            var totalSeconds = duration.TotalSeconds > 0 ? duration.TotalSeconds : 1;
+            // 0 means unknown: never guess a length. Size-targeted compression needs it; other jobs just show indeterminate progress.
+            var totalSeconds = duration.TotalSeconds > 0 ? duration.TotalSeconds : 0;
+            item.SourceHasAudio = streams.HasAudio;
+            if (totalSeconds <= 0 && item.CompressVideo && item.TargetSizeMb > 0 && item.TargetFormat.ToLowerInvariant() is "mp4" or "mkv")
+            {
+                item.Status = TaskState.Failed;
+                item.StatusMessage = "อ่านความยาวของคลิปไม่ได้ จึงบีบให้ได้ขนาดเป้าหมายไม่ได้ ลองปิดการบีบอัดหรือตรวจสอบว่าไฟล์เล่นได้ปกติ";
+                return MediaOperationResult.Failed(item.StatusMessage);
+            }
 
             var baseName = Path.GetFileNameWithoutExtension(item.SourceFilePath);
             var ext = item.TargetFormat.ToLowerInvariant();
@@ -190,56 +198,77 @@ public class FFmpegService : IDisposable
         };
 
         if (item.CompressVideo && item.TargetSizeMb > 0 && ext is "mp4" or "mkv")
-        {
-            // Calculate target bitrate
-            var targetBits = item.TargetSizeMb * 8L * 1024L * 1024L;
-            var audioBitrate = 128L * 1024L; // 128kbps
-            var videoBitrate = Math.Max(100L * 1024L, (long)(targetBits / totalSeconds) - audioBitrate);
-            var videoBitrateK = (int)(videoBitrate / 1024);
+            return await ExecuteSizeTargetedAsync(item, outputFilePath, totalSeconds, useNvenc, args, ct);
 
-            if (useNvenc)
-            {
-                args.AddRange(new[] { "-c:v", "h264_nvenc", "-b:v", $"{videoBitrateK}k", "-c:a", "aac", "-b:a", "128k" });
-            }
-            else
-            {
-                args.AddRange(new[] { "-c:v", "libx264", "-b:v", $"{videoBitrateK}k", "-preset", "fast", "-c:a", "aac", "-b:a", "128k" });
-            }
-        }
-        else
+        // Normal conversion
+        switch (ext)
         {
-            // Normal conversion
-            switch (ext)
-            {
-                case "mp3":
-                    args.AddRange(new[] { "-vn", "-c:a", "libmp3lame", "-q:a", "2" });
-                    break;
-                case "wav":
-                    args.AddRange(new[] { "-vn", "-c:a", "pcm_s16le" });
-                    break;
-                case "flac":
-                    args.AddRange(new[] { "-vn", "-c:a", "flac" });
-                    break;
-                case "gif":
-                    args.AddRange(new[] { "-vf", "fps=15,scale=480:-1:flags=lanczos" });
-                    break;
-                case "mp4":
-                    if (useNvenc)
-                        args.AddRange(new[] { "-c:v", "h264_nvenc", "-preset", "p4", "-cq", "23", "-c:a", "aac" });
-                    else
-                        args.AddRange(new[] { "-c:v", "libx264", "-crf", "22", "-preset", "medium", "-c:a", "aac" });
-                    break;
-                case "mkv":
-                    args.AddRange(new[] { "-c:v", "copy", "-c:a", "copy" });
-                    break;
-                default:
-                    args.AddRange(new[] { "-c:v", "libx264", "-c:a", "aac" });
-                    break;
-            }
+            case "mp3":
+                args.AddRange(new[] { "-vn", "-c:a", "libmp3lame", "-q:a", "2" });
+                break;
+            case "wav":
+                args.AddRange(new[] { "-vn", "-c:a", "pcm_s16le" });
+                break;
+            case "flac":
+                args.AddRange(new[] { "-vn", "-c:a", "flac" });
+                break;
+            case "gif":
+                args.AddRange(new[] { "-vf", "fps=15,scale=480:-1:flags=lanczos" });
+                break;
+            case "mp4":
+                if (useNvenc)
+                    args.AddRange(new[] { "-c:v", "h264_nvenc", "-preset", "p4", "-cq", "23", "-c:a", "aac" });
+                else
+                    args.AddRange(new[] { "-c:v", "libx264", "-crf", "22", "-preset", "medium", "-c:a", "aac" });
+                break;
+            case "mkv":
+                args.AddRange(new[] { "-c:v", "copy", "-c:a", "copy" });
+                break;
+            default:
+                args.AddRange(new[] { "-c:v", "libx264", "-c:a", "aac" });
+                break;
         }
 
         args.Add(outputFilePath);
+        return await RunConversionAsync(item, args, totalSeconds, ct);
+    }
 
+    // Average-bitrate encoding only approximates the size, so measure the result and tighten the bitrate until it fits.
+    private async Task<(bool Success, string? Error)> ExecuteSizeTargetedAsync(ConversionItem item, string outputFilePath, double totalSeconds,
+        bool useNvenc, List<string> inputArgs, CancellationToken ct)
+    {
+        var budget = CompressionBudget.Plan(item.TargetSizeMb, totalSeconds, item.SourceHasAudio);
+        if (!budget.Feasible) return (false, budget.Message);
+
+        var videoK = budget.VideoKbps;
+        const int maxAttempts = 4;
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            var args = new List<string>(inputArgs);
+            args.AddRange(useNvenc
+                ? new[] { "-c:v", "h264_nvenc" }
+                : new[] { "-c:v", "libx264", "-preset", "fast" });
+            args.AddRange(new[] { "-b:v", $"{videoK}k", "-maxrate", $"{videoK}k", "-bufsize", $"{videoK * 2}k" });
+            args.AddRange(item.SourceHasAudio ? new[] { "-c:a", "aac", "-b:a", "128k" } : new[] { "-an" });
+            args.Add(outputFilePath);
+
+            if (attempt > 1) item.StatusMessage = $"ไฟล์ยังเกินเป้าหมาย กำลังบีบใหม่ (รอบที่ {attempt}/{maxAttempts})";
+            var run = await RunConversionAsync(item, args, totalSeconds, ct);
+            if (!run.Success) return run;
+
+            var size = new FileInfo(outputFilePath).Length;
+            if (size <= CompressionBudget.TargetBytes(item.TargetSizeMb)) return (true, null);
+
+            var next = CompressionBudget.Tighten(videoK, size, item.TargetSizeMb, totalSeconds);
+            if (next is null || attempt == maxAttempts)
+                return (false, $"บีบแล้วไฟล์ยังใหญ่กว่า {item.TargetSizeMb} MB ลองเพิ่มขนาดเป้าหมาย");
+            videoK = next.Value;
+        }
+        return (false, null);
+    }
+
+    private async Task<(bool Success, string? Error)> RunConversionAsync(ConversionItem item, List<string> args, double totalSeconds, CancellationToken ct)
+    {
         var cmd = Cli.Wrap(_dependencyService.FFmpegPath)
             .WithArguments(args)
             .WithValidation(CommandResultValidation.None);
@@ -266,9 +295,13 @@ public class FFmpegService : IDisposable
                     var minutes = int.Parse(match.Groups[2].Value);
                     var seconds = double.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture);
                     var currentSec = hours * 3600 + minutes * 60 + seconds;
-                    var pct = Math.Min(99.0, (currentSec / totalSeconds) * 100);
-                    item.Progress = Math.Round(pct, 1);
-                    item.StatusMessage = $"กำลังประมวลผล: {item.Progress}%";
+                    if (totalSeconds > 0)
+                    {
+                        var pct = Math.Min(99.0, (currentSec / totalSeconds) * 100);
+                        item.Progress = Math.Round(pct, 1);
+                        item.StatusMessage = $"กำลังประมวลผล: {item.Progress}%";
+                    }
+                    else item.StatusMessage = $"กำลังประมวลผล: {TimeSpan.FromSeconds(currentSec):hh\\:mm\\:ss}";
                 }
                 else if (!string.IsNullOrWhiteSpace(text) && !text.StartsWith("frame=", StringComparison.OrdinalIgnoreCase) && !text.StartsWith("size=", StringComparison.OrdinalIgnoreCase))
                 {
