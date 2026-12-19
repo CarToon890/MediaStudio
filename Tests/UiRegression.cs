@@ -42,7 +42,9 @@ internal static class UiRegression
                     var location = new OutputLocationViewModel(settings);
                     var settingsVm = new SettingsViewModel(settings, dependency, new NoConsent(), new AppUpdateService(), location, gpu);
                     var vm = new MainViewModel(new HomeViewModel(workspace), downloader, converter, video, audio, new WorkspaceViewModel(workspace), settingsVm, dependency, settings, workspace, new NoConsent(), location);
-                    window = new MediaStudio.MainWindow(vm, dependency, new NoConsent()) { ShowActivated = false, MaxWidth = 1040 };
+                    // The window gets its own coordinator: closing it while a view-model still holds a lease triggers the
+                    // shutdown path, which would permanently cancel the dependency shared with the later checks.
+                    window = new MediaStudio.MainWindow(vm, new DependencyService(), new NoConsent()) { ShowActivated = false, MaxWidth = 1040 };
                     window.Show();
                     window.Left = -30000; window.Top = -30000;
                     if (previewOnly)
