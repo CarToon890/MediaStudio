@@ -35,13 +35,14 @@ internal static class UiRegression
                     var gpuProbes = 0;
                     var gpu = new GpuCapabilityService((_, _) => { gpuProbes++; return Task.FromResult(false); });
                     using var ffmpeg = new FFmpegService(dependency, gpu);
-                    var downloader = new DownloaderViewModel(new PreviewDownloader(dependency), settings, dependency, workspace);
+                    var downloadHistory = new DownloadHistoryService(Path.Combine(data, "download-history.json"));
+                    var downloader = new DownloaderViewModel(new PreviewDownloader(dependency), settings, dependency, workspace, null, downloadHistory);
                     var converter = new ConverterViewModel(ffmpeg, settings, dependency, workspace);
                     var video = new TrimmerViewModel(ffmpeg, settings, dependency, workspace);
                     var audio = new AudioTrimmerViewModel(ffmpeg, settings, dependency, workspace);
                     var location = new OutputLocationViewModel(settings);
                     var settingsVm = new SettingsViewModel(settings, dependency, new NoConsent(), new AppUpdateService(), location, gpu);
-                    var vm = new MainViewModel(new HomeViewModel(workspace), downloader, converter, video, audio, new WorkspaceViewModel(workspace), settingsVm, dependency, settings, workspace, new NoConsent(), location);
+                    var vm = new MainViewModel(new HomeViewModel(workspace), downloader, converter, video, audio, new WorkspaceViewModel(workspace), settingsVm, dependency, settings, workspace, new NoConsent(), location, new DownloadHistoryViewModel(downloadHistory));
                     // The window gets its own coordinator: closing it while a view-model still holds a lease triggers the
                     // shutdown path, which would permanently cancel the dependency shared with the later checks.
                     window = new MediaStudio.MainWindow(vm, new DependencyService(), new NoConsent()) { ShowActivated = false, MaxWidth = 1040 };
@@ -86,7 +87,7 @@ internal static class UiRegression
                         await Flush();
                         Check(vm.IsCompactNavigation == (window.ActualWidth < 1100), "Native compact navigation breakpoint");
                         vm.IsCompactNavigation = size.Width < 1100;
-                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "Settings" })
+                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })
                         {
                             vm.CurrentTab = page;
                             await Flush();
@@ -100,6 +101,8 @@ internal static class UiRegression
                         downloader.DownloadQueue.Add(new DownloadItem { Title = $"ไฟล์ตัวอย่างชื่อยาวสำหรับตรวจการจัดวาง_{i}_ต้นฉบับสำหรับแปลงและดาวน์โหลด.mp4", OutputPath = source, IsAudioOnly = i % 2 == 0, Status = i % 3 == 0 ? TaskState.Completed : TaskState.Failed, StatusMessage = "ตรวจสอบชื่อไฟล์และโฟลเดอร์ปลายทางแล้วลองใหม่" });
                         converter.ConversionList.Add(new ConversionItem { FileName = $"รายการทดสอบชื่อยาวสำหรับตรวจการตัดบรรทัด_{i}.mp4", SourceFilePath = source, OutputPath = source, Status = i % 3 == 0 ? TaskState.Completed : TaskState.Queued, StatusMessage = "พร้อมแปลงไฟล์" });
                     }
+                    for (var i = 0; i < 50; i++)
+                        downloadHistory.Add(new DownloadItem { Title = $"ประวัติดาวน์โหลดชื่อยาวสำหรับตรวจการจัดวางและการตัดบรรทัด_{i}_ต้นฉบับ", Url = "https://example.test/watch?v=" + new string('x', 120) + i, Quality = "1080p", IsAudioOnly = i % 2 == 0 }, source + (i % 5 == 0 ? ".missing" : ""));
                     converter.IsCompressEnabled = true;
                     vm.CurrentTab = "Downloader";
                     await Flush();
@@ -122,7 +125,7 @@ internal static class UiRegression
                         await Flush();
                         Check(vm.IsCompactNavigation == (window.ActualWidth < 1100), "Native compact navigation breakpoint");
                         vm.IsCompactNavigation = size.Width < 1100;
-                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "Settings" })
+                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })
                         {
                             vm.CurrentTab = page;
                             await Flush();

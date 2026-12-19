@@ -206,6 +206,23 @@
                             </Grid>
                         </ui:Button>
 
+                        <!-- Download history -->
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                                   Command="{Binding NavigateCommand}" CommandParameter="History"
+                                   Appearance="{Binding CurrentTab, Converter={StaticResource ActiveTabAppearanceConverter}, ConverterParameter=History}"
+                                   ToolTip="ประวัติดาวน์โหลด" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="ประวัติดาวน์โหลด"
+                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Symbol="History24" FontSize="18" />
+                                <TextBlock Grid.Column="1" Text="ประวัติดาวน์โหลด" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="Medium"
+                                           Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                            </Grid>
+                        </ui:Button>
+
                         <!-- Settings -->
                         <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Settings"
@@ -305,6 +322,19 @@
                         </Style>
                     </views:WorkspaceView.Style>
                 </views:WorkspaceView>
+
+                <views:DownloadHistoryView DataContext="{Binding HistoryVm}">
+                    <views:DownloadHistoryView.Style>
+                        <Style TargetType="views:DownloadHistoryView" BasedOn="{StaticResource AnimatedPageTransition}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.CurrentTab, RelativeSource={RelativeSource AncestorType=ui:FluentWindow}}" Value="History">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </views:DownloadHistoryView.Style>
+                </views:DownloadHistoryView>
 
                 <views:SettingsView DataContext="{Binding SettingsVm}">
                     <views:SettingsView.Style>

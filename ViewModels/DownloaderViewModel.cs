@@ -129,11 +129,13 @@ public class DownloaderViewModel : ObservableObject
     public IRelayCommand<DownloadItem> SendToAudioTrimmerCommand { get; }
 
     private readonly IConfirmationService? _confirmation;
+    private readonly DownloadHistoryService? _history;
 
     public DownloaderViewModel(YtDlpService ytDlpService, SettingsService settingsService, DependencyService dependencyService, MediaWorkspace workspace,
-        IConfirmationService? confirmation = null)
+        IConfirmationService? confirmation = null, DownloadHistoryService? history = null)
     {
         _confirmation = confirmation;
+        _history = history;
         _ytDlpService = ytDlpService;
         _settingsService = settingsService;
         _dependencyService = dependencyService;
@@ -288,7 +290,11 @@ public class DownloaderViewModel : ObservableObject
                 if (await OfferYtDlpUpdateAsync(downloadItem) && _dependencyService.Operations.TryBeginWork(out retryLease))
                     result = await _ytDlpService.DownloadAsync(downloadItem, outputFolder, cts.Token);
             }
-            if (result.Success) _workspace.Register(result.OutputPath, "Downloader", mediaDurationSeconds);
+            if (result.Success)
+            {
+                _workspace.Register(result.OutputPath, "Downloader", mediaDurationSeconds);
+                _history?.Add(downloadItem, result.OutputPath);
+            }
         }
         catch (OperationCanceledException) { downloadItem.Status = TaskState.Cancelled; downloadItem.StatusMessage = "ยกเลิกแล้ว"; }
         catch { downloadItem.Status = TaskState.Failed; downloadItem.StatusMessage = "ดาวน์โหลดไม่ได้ ตรวจสอบโฟลเดอร์บันทึกและลองใหม่"; }

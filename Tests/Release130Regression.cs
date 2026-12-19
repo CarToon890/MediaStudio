@@ -105,6 +105,88 @@ public static class Release130Regression
         Console.WriteLine("PASS: clipboard video link offer (host filter, once per link, off switch)");
     }
 
+    public static async Task RunHistoryAsync(string root)
+    {
+        var dir = Path.Combine(root, "dl-history");
+        Directory.CreateDirectory(dir);
+        var file1 = Path.Combine(dir, "one.mp4"); File.WriteAllBytes(file1, new byte[2 * 1024 * 1024]);
+        var file2 = Path.Combine(dir, "two.mp3"); File.WriteAllBytes(file2, new byte[1024]);
+        var path = Path.Combine(dir, "download-history.json");
+
+        var service = new DownloadHistoryService(path);
+        service.Add(new DownloadItem { Title = "First video", Url = "https://youtu.be/one", Quality = "1080p" }, file1);
+        service.Add(new DownloadItem { Title = "Second song", Url = "https://youtu.be/two", IsAudioOnly = true }, file2);
+        Check(service.Entries.Count == 2 && service.Entries[0].Title == "Second song" && service.Entries[1].SizeText == "2.0 MB", "Newest first, size recorded");
+        service.Add(new DownloadItem { Title = "First video again", Url = "https://youtu.be/one", Quality = "720p" }, file1);
+        Check(service.Entries.Count == 2 && service.Entries[0].Title == "First video again", "Same file replaces its older record");
+
+        var reloaded = new DownloadHistoryService(path);
+        Check(reloaded.Entries.Count == 2 && reloaded.Entries[0].Url == "https://youtu.be/one" && reloaded.Entries[0].FileExists, "History survives a restart");
+        File.Delete(file2);
+        var vm = new MediaStudio.ViewModels.DownloadHistoryViewModel(new DownloadHistoryService(path));
+        Check(vm.Entries.Count == 2 && !vm.Entries.First(x => x.Url.EndsWith("two")).FileExists, "A deleted file is kept but marked missing");
+        vm.Search = "SONG";
+        Check(vm.View.Cast<object>().Count() == 1 && vm.IsSearching, "Search by title ignores case");
+        vm.Search = "youtu.be/one";
+        Check(vm.View.Cast<object>().Count() == 1, "Search by link");
+        vm.Search = "zzz";
+        Check(!vm.HasVisibleEntries && vm.HasEntries, "No match is distinguishable from an empty history");
+        vm.Search = "";
+        string? requested = null;
+        vm.RedownloadRequested += u => requested = u;
+        vm.RedownloadCommand.Execute(vm.Entries.First(x => x.Url.EndsWith("two")));
+        Check(requested == "https://youtu.be/two", "Download again works even when the file is gone");
+        vm.RemoveCommand.Execute(vm.Entries.First(x => x.Url.EndsWith("two")));
+        Check(vm.Entries.Count == 1 && File.Exists(file1), "Removing a record never deletes the file");
+        vm.AskClearCommand.Execute(null);
+        Check(vm.ConfirmingClear && vm.Entries.Count == 1, "Clearing needs a confirmation");
+        vm.CancelClearCommand.Execute(null);
+        Check(!vm.ConfirmingClear && vm.Entries.Count == 1, "Cancelling keeps the history");
+        vm.AskClearCommand.Execute(null); vm.ConfirmClearCommand.Execute(null);
+        Check(vm.Entries.Count == 0 && new DownloadHistoryService(path).Entries.Count == 0 && File.Exists(file1), "Confirmed clear empties the history, not the files");
+
+        // an unreadable history file is never overwritten
+        File.WriteAllText(path, "{ not json");
+        var broken = new DownloadHistoryService(path);
+        broken.Add(new DownloadItem { Title = "x", Url = "https://youtu.be/x" }, file1);
+        Check(broken.HasWarning && File.ReadAllText(path) == "{ not json", "A corrupt history file is kept and reported");
+
+        // a finished download is recorded by the downloader itself
+        var data = Path.Combine(dir, "data");
+        var settings = new SettingsService(data);
+        var dependency = new DependencyService();
+        var history = new DownloadHistoryService(persist: false);
+        var downloader = new MediaStudio.ViewModels.DownloaderViewModel(new AlwaysSucceed(dependency, file1), settings, dependency, new MediaWorkspace(Path.Combine(dir, "w.json")), null, history);
+        downloader.UrlInput = "https://youtu.be/done";
+        await downloader.FetchInfoCommand.ExecuteAsync(null);
+        downloader.OutputFileName = "clip";
+        await downloader.StartDownloadCommand.ExecuteAsync(null);
+        Check(history.Entries.Count == 1 && history.Entries[0].Url == "https://youtu.be/done" && history.Entries[0].FilePath == Path.GetFullPath(file1), "A completed download is added to the history");
+
+        // failed or cancelled downloads are not history
+        var failing = new DownloadHistoryService(persist: false);
+        var failedDl = new MediaStudio.ViewModels.DownloaderViewModel(new AlwaysSucceed(dependency, file1) { Fail = true }, settings, dependency, new MediaWorkspace(Path.Combine(dir, "w2.json")), null, failing);
+        failedDl.UrlInput = "https://youtu.be/bad";
+        await failedDl.FetchInfoCommand.ExecuteAsync(null);
+        failedDl.OutputFileName = "clip";
+        await failedDl.StartDownloadCommand.ExecuteAsync(null);
+        Check(failing.Entries.Count == 0, "A failed download is not recorded");
+        Console.WriteLine("PASS: download history (persist, search, reopen, download again, safe clear, corrupt file kept)");
+    }
+
+    private sealed class AlwaysSucceed(DependencyService dependency, string file) : YtDlpService(dependency)
+    {
+        public bool Fail { get; set; }
+        public override Task<MediaMetadata?> GetMediaInfoAsync(string url, CancellationToken ct = default) =>
+            Task.FromResult<MediaMetadata?>(new MediaMetadata { Title = "Fixture", Duration = TimeSpan.FromSeconds(1) });
+        public override Task<MediaOperationResult> DownloadAsync(DownloadItem item, string outputFolder, CancellationToken ct = default)
+        {
+            if (Fail) { item.Status = TaskState.Failed; item.StatusMessage = "fixture"; return Task.FromResult(MediaOperationResult.Failed("fixture")); }
+            item.Status = TaskState.Completed; item.OutputPath = file;
+            return Task.FromResult(MediaOperationResult.Completed(file));
+        }
+    }
+
     // --- yt-dlp automatic update (fake GitHub; the "engine" is a tiny real executable copied from System32) ---
     public static async Task RunYtDlpUpdateAsync(string root)
     {

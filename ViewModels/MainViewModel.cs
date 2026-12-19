@@ -27,6 +27,7 @@ public sealed class MainViewModel : ObservableObject
     public TrimmerViewModel TrimmerVm { get; }
     public AudioTrimmerViewModel AudioTrimmerVm { get; }
     public WorkspaceViewModel WorkspaceVm { get; }
+    public DownloadHistoryViewModel HistoryVm { get; }
     public SettingsViewModel SettingsVm { get; }
     private readonly DependencyService _dependencies;
     private readonly SettingsService _settings;
@@ -121,6 +122,14 @@ public sealed class MainViewModel : ObservableObject
         ClipboardLink = link;
     }
 
+    private async Task RedownloadAsync(string url)
+    {
+        if (!EnginesReady) { Navigate("Home"); return; }
+        Navigate("Downloader");
+        DownloaderVm.UrlInput = url;
+        await DownloaderVm.FetchInfoCommand.ExecuteAsync(null);
+    }
+
     private async Task AcceptClipboardLinkAsync()
     {
         var link = ClipboardLink;
@@ -137,8 +146,10 @@ public sealed class MainViewModel : ObservableObject
     public MainViewModel(HomeViewModel homeVm, DownloaderViewModel downloaderVm, ConverterViewModel converterVm,
         TrimmerViewModel trimmerVm, AudioTrimmerViewModel audioTrimmerVm, WorkspaceViewModel workspaceVm,
         SettingsViewModel settingsVm, DependencyService dependencies, SettingsService settings, MediaWorkspace workspace,
-        IConfirmationService confirmation, OutputLocationViewModel? outputLocation = null)
+        IConfirmationService confirmation, OutputLocationViewModel? outputLocation = null, DownloadHistoryViewModel? historyVm = null)
     {
+        HistoryVm = historyVm ?? new DownloadHistoryViewModel(new DownloadHistoryService(persist: false));
+        HistoryVm.RedownloadRequested += async url => await RedownloadAsync(url);
         Workspace = workspace;
         OutputLocation = outputLocation ?? new OutputLocationViewModel(settings);
         HomeVm = homeVm;
@@ -305,6 +316,7 @@ public sealed class MainViewModel : ObservableObject
         if (CurrentTab == "Trimmer") TrimmerVm.RefreshOutputAvailability();
         else if (CurrentTab == "AudioTrimmer") AudioTrimmerVm.RefreshOutputAvailability();
         else if (CurrentTab == "Workspace") Workspace.PruneMissingFiles();
+        else if (CurrentTab == "History") HistoryVm.Refresh();
         if (RequiresEngines(CurrentTab)) _settings.Settings.HasCompletedOnboarding = true;
         _settings.Settings.LastVisitedTab = CurrentTab;
         _settings.SaveSettings();
@@ -345,5 +357,5 @@ public sealed class MainViewModel : ObservableObject
     }
 
     private static bool RequiresEngines(string tab) => tab is "Downloader" or "Converter" or "Trimmer" or "AudioTrimmer";
-    private static string NormalizeTab(string? tab) => tab is "Home" or "Downloader" or "Converter" or "Trimmer" or "AudioTrimmer" or "Workspace" or "Settings" ? tab : "Home";
+    private static string NormalizeTab(string? tab) => tab is "Home" or "Downloader" or "Converter" or "Trimmer" or "AudioTrimmer" or "Workspace" or "History" or "Settings" ? tab : "Home";
 }

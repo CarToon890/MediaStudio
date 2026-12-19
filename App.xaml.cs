@@ -29,6 +29,7 @@ public partial class App : Application
         serviceCollection.AddSingleton<GpuCapabilityService>();
         serviceCollection.AddSingleton<FFmpegService>();
         serviceCollection.AddSingleton<MediaWorkspace>();
+        serviceCollection.AddSingleton<DownloadHistoryService>();
         serviceCollection.AddSingleton<IConfirmationService, ConfirmationService>();
         serviceCollection.AddSingleton<IAppUpdateService, AppUpdateService>();
 
@@ -41,6 +42,7 @@ public partial class App : Application
         serviceCollection.AddSingleton<SettingsViewModel>();
         serviceCollection.AddSingleton<AudioTrimmerViewModel>();
         serviceCollection.AddSingleton<WorkspaceViewModel>();
+        serviceCollection.AddSingleton<DownloadHistoryViewModel>();
         serviceCollection.AddSingleton<HomeViewModel>();
 
         // Register MainWindow
