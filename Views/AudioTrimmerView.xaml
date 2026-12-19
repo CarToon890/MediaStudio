@@ -32,9 +32,9 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Width="42" Height="42" CornerRadius="10" Background="#1E22D3EE"
-                            BorderBrush="#3322D3EE" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="MusicNote224" FontSize="20" Foreground="{StaticResource StudioCyanBrush}" />
+                    <Border Grid.Column="0" Width="42" Height="42" CornerRadius="10" Background="{DynamicResource StudioCyanTintBrush}"
+                            BorderBrush="{DynamicResource StudioCyanTintBorderBrush}" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="MusicNote224" FontSize="20" Foreground="{DynamicResource StudioCyanBrush}" />
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
                         <ui:TextBlock TextWrapping="Wrap" Text="{Binding FileName}" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -72,22 +72,22 @@
                     </Grid>
 
                     <!-- Waveform Canvas Container -->
-                    <Border CornerRadius="10" BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1"
-                            Background="#0B0F17" ClipToBounds="True" Margin="0,4,0,14">
+                    <Border CornerRadius="10" BorderBrush="{DynamicResource StudioBorderSubtleBrush}" BorderThickness="1"
+                            Background="{DynamicResource StudioInsetBrush}" ClipToBounds="True" Margin="0,4,0,14">
                         <ScrollViewer x:Name="WaveformScroller" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
-                            <Grid x:Name="WaveformHost" MinWidth="600" Height="230" Background="#0B0F17" ClipToBounds="True"
+                            <Grid x:Name="WaveformHost" MinWidth="600" Height="230" Background="{DynamicResource StudioInsetBrush}" ClipToBounds="True"
                                   MouseLeftButtonDown="WaveformHost_MouseLeftButtonDown" MouseMove="WaveformHost_MouseMove" MouseLeftButtonUp="WaveformHost_MouseLeftButtonUp">
                                 <Canvas x:Name="WaveformCanvas" Height="230" />
                                 <Canvas x:Name="WaveformOverlay" Height="230" IsHitTestVisible="False" />
                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
                                             Visibility="{Binding HasLoadedFile, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                                    <Border Width="52" Height="52" CornerRadius="14" Background="{StaticResource StudioSurfaceElevatedBrush}" HorizontalAlignment="Center">
+                                    <Border Width="52" Height="52" CornerRadius="14" Background="{DynamicResource StudioSurfaceElevatedBrush}" HorizontalAlignment="Center">
                                         <ui:SymbolIcon Symbol="MusicNote224" FontSize="24" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                     </Border>
                                     <ui:TextBlock TextWrapping="Wrap" Text="เลือกหรือลากไฟล์มาวางเพื่อแสดงคลื่นเสียง"
                                                   Margin="0,10,0,0" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                 </StackPanel>
-                                <Border Background="#DD0B0F17" IsHitTestVisible="False"
+                                <Border Background="{DynamicResource StudioInsetScrimBrush}" IsHitTestVisible="False"
                                         Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <ui:ProgressRing IsIndeterminate="True" Width="34" Height="34" HorizontalAlignment="Center" />
@@ -117,7 +117,7 @@
                             <StackPanel>
                                 <ui:TextBlock TextWrapping="Wrap" Text="ความยาวช่วง" FontSize="11.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                 <TextBlock Text="{Binding SelectionDurationFormatted}" Style="{StaticResource MonoTimecodeText}"
-                                           FontSize="15" Foreground="{StaticResource StudioCyanBrush}" Margin="0,2,0,0" />
+                                           FontSize="15" Foreground="{DynamicResource StudioCyanBrush}" Margin="0,2,0,0" />
                             </StackPanel>
                         </Border>
                         <StackPanel Width="170" Margin="0,0,0,8">
@@ -137,7 +137,7 @@
                             <Slider Width="190" AutomationProperties.Name="ระดับเสียงเป็นเปอร์เซ็นต์" Minimum="0" Maximum="200"
                                     TickFrequency="25" Value="{Binding VolumePercent}" IsEnabled="{Binding HasLoadedFile}" VerticalAlignment="Center" />
                             <TextBlock Text="{Binding VolumeDisplay}" Style="{StaticResource MonoTimecodeText}"
-                                       MinWidth="124" TextAlignment="Right" VerticalAlignment="Center" Margin="14,0" Foreground="{StaticResource StudioAccentBrush}" />
+                                       MinWidth="124" TextAlignment="Right" VerticalAlignment="Center" Margin="14,0" Foreground="{DynamicResource StudioAccentBrush}" />
                             <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
                                        Content="กลับเป็น 100%" Command="{Binding ResetVolumeCommand}" IsEnabled="{Binding HasLoadedFile}" />
                         </WrapPanel>
@@ -157,7 +157,7 @@
                         <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
                                    Content="ตั้งจุดสิ้นสุด ]" Command="{Binding SetEndToCurrentCommand}" IsEnabled="{Binding HasLoadedFile}" Margin="0,0,12,6" />
                         <TextBlock Text="{Binding CurrentTimeFormatted, StringFormat='ตำแหน่ง: {0}'}"
-                                   Style="{StaticResource MonoTimecodeText}" Foreground="{StaticResource StudioCyanBrush}"
+                                   Style="{StaticResource MonoTimecodeText}" Foreground="{DynamicResource StudioCyanBrush}"
                                    VerticalAlignment="Center" Margin="0,0,18,6" />
                         <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
                                    Content="เริ่มตัดและบันทึกเสียง" Icon="{ui:SymbolIcon Symbol=Cut24}"

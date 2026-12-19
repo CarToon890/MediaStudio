@@ -105,6 +105,37 @@ public static class Release130Regression
         Console.WriteLine("PASS: clipboard video link offer (host filter, once per link, off switch)");
     }
 
+    // Views must take colours from the palette by role name, never as hex values, and every role they use must exist in every palette.
+    public static void RunPaletteConsistency()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "MediaStudio.csproj"))) dir = dir.Parent;
+        if (dir == null) { Console.WriteLine("SKIP: palette consistency (source folder not found)"); return; }
+        var root = dir.FullName;
+        var pages = Directory.GetFiles(Path.Combine(root, "Views"), "*.xaml").Append(Path.Combine(root, "MainWindow.xaml"))
+            .Append(Path.Combine(root, "Themes", "StudioResources.xaml")).ToList();
+        var hex = new System.Text.RegularExpressions.Regex("=\"#[0-9A-Fa-f]{6,8}\"");
+        var use = new System.Text.RegularExpressions.Regex("\\{(?:Dynamic|Static)Resource (Studio\\w+Brush)\\}");
+        var staticBrush = new System.Text.RegularExpressions.Regex("\\{StaticResource Studio\\w+Brush\\}");
+        var used = new HashSet<string>();
+        foreach (var page in pages)
+        {
+            var text = File.ReadAllText(page);
+            Check(!hex.IsMatch(text), $"{Path.GetFileName(page)} contains a hard-coded colour; add a role to the palettes instead");
+            Check(!staticBrush.IsMatch(text), $"{Path.GetFileName(page)} binds a palette brush statically, so it would not follow a theme change");
+            foreach (System.Text.RegularExpressions.Match m in use.Matches(text)) used.Add(m.Groups[1].Value);
+        }
+        var palettes = Directory.GetFiles(Path.Combine(root, "Themes"), "Palette.*.xaml");
+        Check(palettes.Length >= 1, "at least one palette dictionary");
+        foreach (var palette in palettes)
+        {
+            var keys = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(palette), "x:Key=\"(Studio\\w+)\"").Select(m => m.Groups[1].Value).ToHashSet();
+            var missing = used.Where(k => !keys.Contains(k)).ToList();
+            Check(missing.Count == 0, $"{Path.GetFileName(palette)} lacks: {string.Join(", ", missing)}");
+        }
+        Console.WriteLine($"PASS: palette consistency ({used.Count} colour roles in {pages.Count} pages, {palettes.Length} palette(s))");
+    }
+
     public static async Task RunTrimTimelineAsync(string root, string ffmpegPath, DependencyService dependency, string videoWithAudio, string videoWithoutAudio)
     {
         // geometry: time <-> pixel round trip, handle hit testing, limits

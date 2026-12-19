@@ -29,8 +29,8 @@
                 <Border Style="{StaticResource Surface}">
                     <StackPanel>
                         <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                            <Border Width="32" Height="32" CornerRadius="8" Background="{StaticResource StudioAccentSoftBrush}" Margin="0,0,10,0">
-                                <ui:SymbolIcon Symbol="FolderOpen20" FontSize="16" Foreground="{StaticResource StudioAccentBrush}" />
+                            <Border Width="32" Height="32" CornerRadius="8" Background="{DynamicResource StudioAccentSoftBrush}" Margin="0,0,10,0">
+                                <ui:SymbolIcon Symbol="FolderOpen20" FontSize="16" Foreground="{DynamicResource StudioAccentBrush}" />
                             </Border>
                             <TextBlock Text="โฟลเดอร์กลางสำหรับงานใหม่" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
                         </StackPanel>
@@ -47,8 +47,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="#1E10B981" Margin="0,0,14,0" VerticalAlignment="Top">
-                            <ui:SymbolIcon Symbol="DeveloperBoard24" FontSize="18" Foreground="{StaticResource StudioEmeraldBrush}" />
+                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="{DynamicResource StudioEmeraldTintBrush}" Margin="0,0,14,0" VerticalAlignment="Top">
+                            <ui:SymbolIcon Symbol="DeveloperBoard24" FontSize="18" Foreground="{DynamicResource StudioEmeraldBrush}" />
                         </Border>
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -110,8 +110,8 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
 
-                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="#1E8B5CF6" Margin="0,0,14,0" VerticalAlignment="Center">
-                            <ui:SymbolIcon Symbol="Toolbox24" FontSize="18" Foreground="{StaticResource StudioVioletBrush}" />
+                        <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="{DynamicResource StudioVioletTintBrush}" Margin="0,0,14,0" VerticalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Toolbox24" FontSize="18" Foreground="{DynamicResource StudioVioletBrush}" />
                         </Border>
 
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -141,8 +141,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
 
-                            <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="#1E22D3EE" Margin="0,0,14,0" VerticalAlignment="Center">
-                                <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="18" Foreground="{StaticResource StudioCyanBrush}" />
+                            <Border Grid.Column="0" Width="36" Height="36" CornerRadius="8" Background="{DynamicResource StudioCyanTintBrush}" Margin="0,0,14,0" VerticalAlignment="Center">
+                                <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="18" Foreground="{DynamicResource StudioCyanBrush}" />
                             </Border>
 
                             <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,16,0">
@@ -175,7 +175,7 @@
                 <!-- 5. About App Card -->
                 <Border Style="{StaticResource Surface}" Margin="0">
                     <StackPanel Orientation="Horizontal">
-                        <Border Width="36" Height="36" CornerRadius="8" Background="{StaticResource StudioSurfaceElevatedBrush}" Margin="0,0,14,0">
+                        <Border Width="36" Height="36" CornerRadius="8" Background="{DynamicResource StudioSurfaceElevatedBrush}" Margin="0,0,14,0">
                             <ui:SymbolIcon Symbol="Info24" FontSize="18" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                         </Border>
                         <StackPanel VerticalAlignment="Center">

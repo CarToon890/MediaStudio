@@ -94,6 +94,7 @@ try
     await Release130Regression.RunYtDlpUpdateAsync(root);
     await Release130Regression.RunClipboardAsync(root, ffmpeg, dependency);
     await Release130Regression.RunHistoryAsync(root);
+    Release130Regression.RunPaletteConsistency();
     await TrimAccuracyRegression.RunAsync(root, ffmpegPath, dependency);
     TrimmerShortcutRegression.Run();
 

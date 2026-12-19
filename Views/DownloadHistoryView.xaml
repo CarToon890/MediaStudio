@@ -12,7 +12,7 @@
             <ui:TextBlock TextWrapping="Wrap" Text="ประวัติดาวน์โหลด" Style="{StaticResource PageTitle}" />
             <ui:TextBlock Text="รายการที่ดาวน์โหลดสำเร็จล่าสุด 200 รายการ เปิดไฟล์ เปิดโฟลเดอร์ หรือโหลดลิงก์เดิมอีกครั้งได้ — ลบออกจากประวัติแล้วไฟล์ในเครื่องจะไม่ถูกลบ"
                           TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-            <TextBlock Text="{Binding History.Warning}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{StaticResource StudioAmberBrush}"
+            <TextBlock Text="{Binding History.Warning}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource StudioAmberBrush}"
                        Visibility="{Binding History.HasWarning, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.LiveSetting="Polite" />
             <Grid Margin="0,12,0,0">
                 <Grid.ColumnDefinitions>
@@ -35,14 +35,14 @@
                     <ui:Button MinHeight="34" CornerRadius="8" Content="ยกเลิก" Command="{Binding CancelClearCommand}" FocusVisualStyle="{StaticResource KeyboardFocus}" />
                 </WrapPanel>
             </Border>
-            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{StaticResource StudioAmberBrush}" AutomationProperties.LiveSetting="Polite" />
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource StudioAmberBrush}" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
 
         <Border Grid.Row="1" Style="{StaticResource Surface}" Margin="0">
             <Grid>
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
                             Visibility="{Binding HasEntries, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                    <Border Width="56" Height="56" CornerRadius="14" Background="{StaticResource StudioSurfaceElevatedBrush}" HorizontalAlignment="Center">
+                    <Border Width="56" Height="56" CornerRadius="14" Background="{DynamicResource StudioSurfaceElevatedBrush}" HorizontalAlignment="Center">
                         <ui:SymbolIcon Symbol="History24" FontSize="26" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                     </Border>
                     <ui:TextBlock TextWrapping="Wrap" Text="ยังไม่มีประวัติดาวน์โหลด" FontTypography="Subtitle" Margin="0,12,0,0" HorizontalAlignment="Center" />
@@ -77,7 +77,7 @@
                                     <ui:TextBlock TextWrapping="Wrap" Text="{Binding Detail}" FontSize="12" Margin="0,3,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                                     <ui:TextBlock TextWrapping="Wrap" Text="{Binding Url}" FontSize="11.5" Margin="0,4,0,0" TextTrimming="CharacterEllipsis"
                                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
-                                    <ui:TextBlock TextWrapping="Wrap" Text="{Binding MissingNote}" FontSize="12" Margin="0,4,0,0" Foreground="{StaticResource StudioAmberBrush}">
+                                    <ui:TextBlock TextWrapping="Wrap" Text="{Binding MissingNote}" FontSize="12" Margin="0,4,0,0" Foreground="{DynamicResource StudioAmberBrush}">
                                         <ui:TextBlock.Style>
                                             <Style TargetType="ui:TextBlock">
                                                 <Setter Property="Visibility" Value="Collapsed" />

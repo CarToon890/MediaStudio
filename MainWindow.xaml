@@ -10,7 +10,7 @@
                  d:DataContext="{d:DesignInstance Type=viewmodels:MainViewModel}"
                  Title="MediaStudio"
                  Icon="pack://application:,,,/MediaStudio;component/Assets/MediaStudio.ico"
-                 Background="{StaticResource StudioCanvasBrush}"
+                 Background="{DynamicResource StudioCanvasBrush}"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
                  UseLayoutRounding="True"
@@ -38,9 +38,9 @@
 
             <!-- Studio Sidebar Navigation -->
             <Border Grid.Column="0"
-                    Background="{StaticResource StudioSidebarBrush}"
+                    Background="{DynamicResource StudioSidebarBrush}"
                     BorderThickness="0,0,1,0"
-                    BorderBrush="{StaticResource StudioBorderSubtleBrush}"
+                    BorderBrush="{DynamicResource StudioBorderSubtleBrush}"
                     Padding="10,12">
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
@@ -48,9 +48,9 @@
                         <StackPanel Margin="8,4,8,20"
                                     Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border Width="28" Height="28" CornerRadius="7" Background="{StaticResource StudioAccentSoftBrush}"
-                                        BorderBrush="{StaticResource StudioAccentBrush}" BorderThickness="1" Margin="0,0,10,0">
-                                    <ui:SymbolIcon Symbol="Filmstrip24" FontSize="15" Foreground="{StaticResource StudioAccentBrush}" />
+                                <Border Width="28" Height="28" CornerRadius="7" Background="{DynamicResource StudioAccentSoftBrush}"
+                                        BorderBrush="{DynamicResource StudioAccentBrush}" BorderThickness="1" Margin="0,0,10,0">
+                                    <ui:SymbolIcon Symbol="Filmstrip24" FontSize="15" Foreground="{DynamicResource StudioAccentBrush}" />
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="MediaStudio" FontSize="17" FontWeight="Bold" />
@@ -98,7 +98,7 @@
                                 <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="18" />
                                 <TextBlock Grid.Column="1" Text="ดาวน์โหลด" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="Medium"
                                            Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                                <Border Grid.Column="2" Background="{StaticResource StudioAccentBrush}" CornerRadius="99" Padding="6,1" VerticalAlignment="Center">
+                                <Border Grid.Column="2" Background="{DynamicResource StudioAccentBrush}" CornerRadius="99" Padding="6,1" VerticalAlignment="Center">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Margin" Value="4,0,0,0" />
@@ -130,7 +130,7 @@
                                 <ui:SymbolIcon Symbol="ArrowSync24" FontSize="18" />
                                 <TextBlock Grid.Column="1" Text="แปลงไฟล์" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="Medium"
                                            Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                                <Border Grid.Column="2" Background="{StaticResource StudioVioletBrush}" CornerRadius="99" Padding="6,1" VerticalAlignment="Center">
+                                <Border Grid.Column="2" Background="{DynamicResource StudioVioletBrush}" CornerRadius="99" Padding="6,1" VerticalAlignment="Center">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Margin" Value="4,0,0,0" />
@@ -182,7 +182,7 @@
                             </Grid>
                         </ui:Button>
 
-                        <Border Height="1" Background="{StaticResource StudioBorderSubtleBrush}" Margin="6,0,6,12" />
+                        <Border Height="1" Background="{DynamicResource StudioBorderSubtleBrush}" Margin="6,0,6,12" />
 
                         <TextBlock Text="จัดการ" FontSize="11" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextFillColorTertiaryBrush}"
@@ -244,7 +244,7 @@
             </Border>
 
             <!-- Content Canvas with Smooth Fade + Slide Transitions -->
-            <Grid Grid.Column="1" Background="{StaticResource StudioCanvasBrush}">
+            <Grid Grid.Column="1" Background="{DynamicResource StudioCanvasBrush}">
                 <views:HomeView DataContext="{Binding}">
                     <views:HomeView.Style>
                         <Style TargetType="views:HomeView" BasedOn="{StaticResource AnimatedPageTransition}">
@@ -353,12 +353,12 @@
 
         <!-- Studio Status Strip -->
         <Border Grid.Row="2"
-                Background="{StaticResource StudioSidebarBrush}"
+                Background="{DynamicResource StudioSidebarBrush}"
                 BorderThickness="0,1,0,0"
-                BorderBrush="{StaticResource StudioBorderSubtleBrush}"
+                BorderBrush="{DynamicResource StudioBorderSubtleBrush}"
                 Padding="16,8">
             <StackPanel>
-                <Border Background="{StaticResource StudioCanvasBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,8"
+                <Border Background="{DynamicResource StudioCanvasBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,8"
                         Visibility="{Binding HasClipboardLink, Converter={StaticResource BooleanToVisibilityConverter}}">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -380,7 +380,7 @@
                 </Border>
                 <ui:TextBlock Text="{Binding Workspace.PersistenceWarning}"
                               TextWrapping="Wrap"
-                              Foreground="{StaticResource StudioAmberBrush}"
+                              Foreground="{DynamicResource StudioAmberBrush}"
                               Margin="0,0,0,6"
                               Visibility="{Binding Workspace.HasPersistenceWarning, Converter={StaticResource BooleanToVisibilityConverter}}"
                               AutomationProperties.LiveSetting="Polite" />
@@ -393,10 +393,10 @@
                     <Ellipse Grid.Column="0" Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0">
                         <Ellipse.Style>
                             <Style TargetType="Ellipse">
-                                <Setter Property="Fill" Value="{StaticResource StudioAmberBrush}" />
+                                <Setter Property="Fill" Value="{DynamicResource StudioAmberBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding EnginesReady}" Value="True">
-                                        <Setter Property="Fill" Value="{StaticResource StudioEmeraldBrush}" />
+                                        <Setter Property="Fill" Value="{DynamicResource StudioEmeraldBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>

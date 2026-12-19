@@ -30,8 +30,8 @@
                         <TextBlock Text="{Binding InputContext}" Style="{StaticResource SecondaryText}" />
                     </StackPanel>
                     <Border Grid.Column="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Top"
-                            Background="{StaticResource StudioSurfaceElevatedBrush}"
-                            BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1">
+                            Background="{DynamicResource StudioSurfaceElevatedBrush}"
+                            BorderBrush="{DynamicResource StudioBorderSubtleBrush}" BorderThickness="1">
                         <TextBlock Text="ตรงวินาที • เข้ารหัสใหม่เฉพาะรอยตัด" FontSize="11.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </Border>
@@ -51,9 +51,9 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10" Background="#1E10B981"
-                            BorderBrush="#3310B981" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="Video24" FontSize="20" Foreground="{StaticResource StudioEmeraldBrush}" />
+                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10" Background="{DynamicResource StudioEmeraldTintBrush}"
+                            BorderBrush="{DynamicResource StudioEmeraldTintBorderBrush}" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Video24" FontSize="20" Foreground="{DynamicResource StudioEmeraldBrush}" />
                     </Border>
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -90,11 +90,11 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <ui:TextBlock TextWrapping="Wrap" Text="ตัวอย่างวิดีโอ" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" CornerRadius="6" Padding="10,4" Background="{StaticResource StudioSurfaceElevatedBrush}"
-                                    BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1">
+                            <Border Grid.Column="1" CornerRadius="6" Padding="10,4" Background="{DynamicResource StudioSurfaceElevatedBrush}"
+                                    BorderBrush="{DynamicResource StudioBorderSubtleBrush}" BorderThickness="1">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding CurrentPositionFormatted}" Style="{StaticResource MonoTimecodeText}"
-                                               FontSize="12.5" Foreground="{StaticResource StudioCyanBrush}" />
+                                               FontSize="12.5" Foreground="{DynamicResource StudioCyanBrush}" />
                                     <TextBlock Text=" / " FontSize="12.5" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                     <TextBlock Text="{Binding TotalDurationFormatted}" Style="{StaticResource MonoTimecodeText}"
                                                FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -103,8 +103,8 @@
                         </Grid>
 
                         <!-- Player Screen (Flexible Height) -->
-                        <Border Grid.Row="1" Background="#05070A" CornerRadius="10" MinHeight="280"
-                                BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1" ClipToBounds="True">
+                        <Border Grid.Row="1" Background="{DynamicResource StudioMediaBackdropBrush}" CornerRadius="10" MinHeight="280"
+                                BorderBrush="{DynamicResource StudioBorderSubtleBrush}" BorderThickness="1" ClipToBounds="True">
                             <Grid>
                                 <MediaElement x:Name="PreviewPlayer"
                                               LoadedBehavior="Manual"
@@ -122,7 +122,7 @@
                                 <!-- Placeholder if no file loaded -->
                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
                                             Visibility="{Binding HasLoadedFile, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                                    <Border Width="54" Height="54" CornerRadius="14" Background="{StaticResource StudioSurfaceElevatedBrush}"
+                                    <Border Width="54" Height="54" CornerRadius="14" Background="{DynamicResource StudioSurfaceElevatedBrush}"
                                             HorizontalAlignment="Center">
                                         <ui:SymbolIcon Symbol="Video24" FontSize="26" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                     </Border>
@@ -131,7 +131,7 @@
                                 </StackPanel>
 
                                 <!-- Loading Indicator -->
-                                <Border Background="#DD05070A"
+                                <Border Background="{DynamicResource StudioMediaScrimBrush}"
                                         Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <ui:ProgressRing IsIndeterminate="True" Width="36" Height="36" HorizontalAlignment="Center" />
@@ -245,7 +245,7 @@
                                 <StackPanel HorizontalAlignment="Center">
                                     <ui:TextBlock TextWrapping="Wrap" Text="เวลาเริ่ม" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11.5" HorizontalAlignment="Center" />
                                     <TextBlock Text="{Binding StartTimeFormatted}" Style="{StaticResource MonoTimecodeText}"
-                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{StaticResource StudioEmeraldBrush}" />
+                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource StudioEmeraldBrush}" />
                                 </StackPanel>
                             </Border>
 
@@ -253,16 +253,16 @@
                                 <StackPanel HorizontalAlignment="Center">
                                     <ui:TextBlock TextWrapping="Wrap" Text="เวลาสิ้นสุด" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11.5" HorizontalAlignment="Center" />
                                     <TextBlock Text="{Binding EndTimeFormatted}" Style="{StaticResource MonoTimecodeText}"
-                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{StaticResource StudioAmberBrush}" />
+                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource StudioAmberBrush}" />
                                 </StackPanel>
                             </Border>
 
                             <Border Grid.Column="2" Style="{StaticResource SubtleSurface}" Padding="10,10" Margin="4,0,0,0"
-                                    BorderBrush="#333B82F6" Background="#143B82F6">
+                                    BorderBrush="{DynamicResource StudioAccentTintBorderBrush}" Background="{DynamicResource StudioAccentTintBrush}">
                                 <StackPanel HorizontalAlignment="Center">
                                     <ui:TextBlock TextWrapping="Wrap" Text="ความยาวหลังตัด" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11.5" HorizontalAlignment="Center" />
                                     <TextBlock Text="{Binding TrimDurationFormatted}" Style="{StaticResource MonoTimecodeText}"
-                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{StaticResource StudioAccentBrush}" />
+                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource StudioAccentBrush}" />
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -283,7 +283,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Ellipse Width="7" Height="7" Fill="{StaticResource StudioEmeraldBrush}" Margin="0,0,6,0" />
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource StudioEmeraldBrush}" Margin="0,0,6,0" />
                                             <ui:TextBlock Text="เริ่ม (วินาที)" FontSize="12" FontWeight="SemiBold" />
                                         </StackPanel>
                                         <ui:Button Grid.Column="1" MinHeight="26" CornerRadius="6" FocusVisualStyle="{StaticResource KeyboardFocus}"
@@ -303,7 +303,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Ellipse Width="7" Height="7" Fill="{StaticResource StudioAmberBrush}" Margin="0,0,6,0" />
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource StudioAmberBrush}" Margin="0,0,6,0" />
                                             <ui:TextBlock Text="สิ้นสุด (วินาที)" FontSize="12" FontWeight="SemiBold" />
                                         </StackPanel>
                                         <ui:Button Grid.Column="1" MinHeight="26" CornerRadius="6" FocusVisualStyle="{StaticResource KeyboardFocus}"
