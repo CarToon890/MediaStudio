@@ -70,7 +70,7 @@
             </Border>
 
             <!-- Tool Launchpad -->
-            <ui:TextBlock TextWrapping="Wrap" Text="เลือกเครื่องมือทำงาน" Style="{StaticResource SectionTitle}" />
+            <ui:TextBlock TextWrapping="Wrap" Text="วันนี้อยากทำอะไร?" Style="{StaticResource SectionTitle}" />
             <UniformGrid Columns="2" Rows="2" Margin="-6,-6,-6,18">
                 <ui:Button Style="{StaticResource StudioTileButton}" FocusVisualStyle="{StaticResource KeyboardFocus}"
                            Command="{Binding NavigateCommand}" CommandParameter="Downloader"
@@ -85,7 +85,7 @@
                             <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="24" Foreground="{DynamicResource StudioAccentBrush}" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <ui:TextBlock TextWrapping="Wrap" Text="ดาวน์โหลดมีเดีย" FontSize="16" FontWeight="SemiBold" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="โหลดวิดีโอหรือเพลงจากลิงก์" FontSize="16" FontWeight="SemiBold" />
                             <ui:TextBlock Text="วางลิงก์ ตั้งชื่อ และดาวน์โหลดวิดีโอหรือเสียงจากเว็บไซต์ที่รองรับ"
                                           TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12.5"
                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -106,7 +106,7 @@
                             <ui:SymbolIcon Symbol="ArrowSync24" FontSize="24" Foreground="{DynamicResource StudioVioletBrush}" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <ui:TextBlock TextWrapping="Wrap" Text="แปลงและบีบอัด" FontSize="16" FontWeight="SemiBold" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="แปลงหรือย่อไฟล์ให้ส่งได้" FontSize="16" FontWeight="SemiBold" />
                             <ui:TextBlock Text="แปลงวิดีโอและเสียงเป็น MP4, MKV, MP3, WAV, FLAC หรือ GIF"
                                           TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12.5"
                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -127,7 +127,7 @@
                             <ui:SymbolIcon Symbol="Video24" FontSize="24" Foreground="{DynamicResource StudioEmeraldBrush}" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <ui:TextBlock TextWrapping="Wrap" Text="ตัดวิดีโอ" FontSize="16" FontWeight="SemiBold" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="ตัดคลิปวิดีโอ" FontSize="16" FontWeight="SemiBold" />
                             <ui:TextBlock Text="เลือกช่วงและตัดอย่างรวดเร็วโดยรักษาคุณภาพวิดีโอต้นฉบับ"
                                           TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12.5"
                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -148,7 +148,7 @@
                             <ui:SymbolIcon Symbol="MusicNote224" FontSize="24" Foreground="{DynamicResource StudioCyanBrush}" />
                         </Border>
                         <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                            <ui:TextBlock TextWrapping="Wrap" Text="ตัดและปรับเสียง" FontSize="16" FontWeight="SemiBold" />
+                            <ui:TextBlock TextWrapping="Wrap" Text="ตัดเสียงและปรับความดัง" FontSize="16" FontWeight="SemiBold" />
                             <ui:TextBlock Text="ดูคลื่นเสียง เลือกช่วง ปรับความดัง และดึงเสียงจากวิดีโอ"
                                           TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12.5"
                                           Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -193,42 +193,28 @@
                                                 <ui:TextBlock TextWrapping="Wrap" Text="{Binding CreatedAtFormatted, StringFormat='  |  {0}'}" FontSize="12" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                             </WrapPanel>
                                         </StackPanel>
-                                        <Border Grid.Column="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center"
-                                                Background="{DynamicResource StudioAccentSoftBrush}">
-                                            <ui:TextBlock Text="{Binding KindLabel}" FontSize="11.5" FontWeight="SemiBold"
-                                                          Foreground="{DynamicResource StudioAccentBrush}" />
-                                        </Border>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Border CornerRadius="6" Padding="8,3" VerticalAlignment="Center" Margin="0,0,10,0"
+                                                    Background="{DynamicResource StudioAccentSoftBrush}">
+                                                <ui:TextBlock Text="{Binding KindLabel}" FontSize="11.5" FontWeight="SemiBold"
+                                                              Foreground="{DynamicResource StudioAccentBrush}" />
+                                            </Border>
+                                            <ui:Button MinHeight="32" CornerRadius="8" Content="เปิด" Margin="0,0,6,0" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                                       Command="{Binding DataContext.HomeVm.OpenAssetCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                       CommandParameter="{Binding}" AutomationProperties.Name="เปิดไฟล์นี้" />
+                                            <ui:Button MinHeight="32" CornerRadius="8" Content="โฟลเดอร์" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                                       Command="{Binding DataContext.HomeVm.OpenAssetFolderCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                       CommandParameter="{Binding}" AutomationProperties.Name="เปิดโฟลเดอร์ที่เก็บไฟล์นี้" />
+                                        </StackPanel>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
+                    <TextBlock Text="{Binding HomeVm.OpenError}" Margin="0,6,0,0" TextWrapping="Wrap" Foreground="{DynamicResource StudioAmberBrush}"
+                               Visibility="{Binding HomeVm.HasOpenError, Converter={StaticResource BooleanToVisibilityConverter}}" AutomationProperties.LiveSetting="Polite" />
                 </StackPanel>
             </Border>
-
-            <!-- Quick Guide -->
-            <Expander Header="วิธีใช้ MediaStudio" IsExpanded="{Binding EnginesReady, Converter={StaticResource InverseBooleanConverter}, Mode=OneWay}">
-                <UniformGrid Columns="3" Margin="0,8,0,0">
-                    <Border Style="{StaticResource SubtleSurface}" Margin="0,0,6,0">
-                        <StackPanel>
-                            <ui:TextBlock TextWrapping="Wrap" Text="1 · เตรียมระบบ" FontWeight="SemiBold" Foreground="{DynamicResource StudioAccentBrush}" />
-                            <ui:TextBlock Text="ดาวน์โหลดส่วนประกอบที่จำเป็นในครั้งแรก" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource SubtleSurface}" Margin="3,0">
-                        <StackPanel>
-                            <ui:TextBlock TextWrapping="Wrap" Text="2 · เลือกเครื่องมือ" FontWeight="SemiBold" Foreground="{DynamicResource StudioEmeraldBrush}" />
-                            <ui:TextBlock Text="เลือกงานจากการ์ดด้านบนแล้วเพิ่มไฟล์หรือลิงก์" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                    </Border>
-                    <Border Style="{StaticResource SubtleSurface}" Margin="6,0,0,0">
-                        <StackPanel>
-                            <ui:TextBlock TextWrapping="Wrap" Text="3 · ใช้งานผลลัพธ์ต่อ" FontWeight="SemiBold" Foreground="{DynamicResource StudioCyanBrush}" />
-                            <ui:TextBlock Text="เปิดไฟล์หรือส่งต่อจากคลังงานโดยไม่ต้องเลือกใหม่" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                        </StackPanel>
-                    </Border>
-                </UniformGrid>
-            </Expander>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
