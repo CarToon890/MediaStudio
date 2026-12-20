@@ -218,7 +218,11 @@ public sealed class MainViewModel : ObservableObject
     public async Task InitializeOnStartupAsync()
     {
         try { await InitializeCoreAsync(); }
-        finally { OfferShortcutsOnce(); }
+        finally
+        {
+            // Isolated-data runs (tests, smoke checks) must not stop on a question or touch the user's desktop.
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MEDIASTUDIO_APPDATA_DIR"))) OfferShortcutsOnce();
+        }
     }
 
     private async Task InitializeCoreAsync()
