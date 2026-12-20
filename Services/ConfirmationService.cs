@@ -6,6 +6,9 @@ public interface IConfirmationService
 {
     bool ConfirmEngineDownload(bool isRefresh);
     bool ConfirmApplicationUpdate(string currentVersion, string latestVersion);
+    void Notify(string title, string message) { }
+    bool ConfirmCloseWhileBusy() => true;
+    bool ConfirmYtDlpUpdate(string currentVersion, string latestVersion) => false;
 }
 
 public sealed class ConfirmationService : IConfirmationService
@@ -20,6 +23,17 @@ public sealed class ConfirmationService : IConfirmationService
         return MessageBox.Show(message, "เตรียมระบบ MediaStudio", MessageBoxButton.YesNo,
             MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes;
     }
+
+    public void Notify(string title, string message) =>
+        MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    public bool ConfirmCloseWhileBusy() =>
+        MessageBox.Show("ยังมีงานดาวน์โหลด แปลง หรือตัดไฟล์ที่กำลังทำงานอยู่\n\nหากปิดโปรแกรมตอนนี้ งานทั้งหมดจะถูกหยุดและไฟล์ที่ทำค้างไว้จะถูกลบ",
+            "ปิด MediaStudio?", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) == MessageBoxResult.Yes;
+
+    public bool ConfirmYtDlpUpdate(string currentVersion, string latestVersion) =>
+        MessageBox.Show($"ดาวน์โหลดไม่สำเร็จ และมี yt-dlp รุ่นใหม่กว่า ({(string.IsNullOrEmpty(currentVersion) ? "ไม่ทราบรุ่นปัจจุบัน" : currentVersion)} → {latestVersion})\n\nเว็บไซต์เปลี่ยนบ่อย รุ่นเก่าอาจโหลดไม่ได้ ต้องการอัปเดต yt-dlp แล้วลองใหม่หรือไม่?\n\nโปรแกรมจะดาวน์โหลดจาก GitHub ตรวจ SHA-256 แล้วเก็บในโฟลเดอร์ผู้ใช้ ไม่ต้องใช้สิทธิ์ผู้ดูแล",
+            "อัปเดต yt-dlp", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.Yes) == MessageBoxResult.Yes;
 
     public bool ConfirmApplicationUpdate(string currentVersion, string latestVersion)
     {

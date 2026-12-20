@@ -122,3 +122,24 @@ It does not download personal media, play audio or open windows.
 ## Video trim accuracy
 
 `TrimAccuracyRegression.cs` cuts synthetic H.264 clips (keyframe every 5 s, B-frames, with and without audio, MP4 and MKV) at keyframe-aligned and mid-GOP points and checks the exact video frame count, audio length and clean decoding. It also covers ranges without a keyframe (full re-encode), open GOPs (never stream-copied) and rotation metadata. `TrimmerShortcutRegression.cs` checks that Space plays/pauses even while a button such as "-1 วิ" has focus.
+
+## v1.3.0 checks
+
+`Release130Regression.cs` (part of `--core-only` and the full run) covers:
+
+- **Output folder fallback**: a saved folder on a missing drive, or a blank one, falls back to `Downloads\MediaStudio` with a startup notice that is persisted and shown once; a usable folder is kept.
+- **Closing with work running**: a real long conversion is cancelled through the coordinator's shutdown token; the test checks the job ends as cancelled, the coordinator reports no workers, no partial output is left, and no new work can start. A download cancelled during shutdown must not keep the downloaded original or the staging folder. The shutdown token is permanently cancelled by design, so this test uses its own `DependencyService`. The close prompt itself (a message box in `MainWindow`) is not exercised.
+- **Target-size compression**: bitrate budget maths (audio reserved only when present, impossible targets reported, no guessed duration), and real noise-source clips with and without audio, MP4 and MKV, that must end up at or under 1 MB. An unknown clip length must fail a size-targeted job with a message and write nothing, while a conversion with no size target still runs.
+
+The check writes to the real `Downloads\MediaStudio` folder only to verify the fallback location exists; it creates no files there.
+
+### Interface checks (release/1.3.0)
+
+Also part of `Release130Regression.cs` and `UiRegression.cs`:
+
+- **Themes**: palettes share the same role keys with no hard-coded colours in views, light text/background contrast is at least 4.5:1, and a live theme switch really changes existing elements (core mode runs a headless probe; the full run switches the real window).
+- **Navigation**: the "Files" menu item remembers its last tab; every page is captured in dark, light and high-contrast themes at several window sizes and DPI scales.
+- **Trim strip**: handle size and keyboard maths, time formatting, real key presses on the control, and the screen-reader range value.
+- **Motion**: durations stay within 150-250 ms, motion can be switched off, and a run with motion on ends with pages fully visible and buttons back at normal size.
+- **Downloader**: automatic fetch after a paste happens once and never doubles a manual fetch, resolutions the clip lacks are greyed out (and every one stays open when sizes are unknown or the fetch failed), and a failed fetch offers retry. Tests use a fake yt-dlp; nothing touches the network.
+- **Pages**: the converter summary line, and no how-to expanders on the tool pages.

@@ -1,0 +1,40 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Dark palette. Every colour used by a page lives here under a role name (never as a hex value in a view),
+         so a second palette with the same keys can replace this dictionary at run time. -->
+    <SolidColorBrush x:Key="StudioNavSelectedBrush" Color="#323230" />
+    <SolidColorBrush x:Key="StudioCanvasBrush" Color="#21211D" />
+    <SolidColorBrush x:Key="StudioSidebarBrush" Color="#1E1E1B" />
+    <SolidColorBrush x:Key="StudioSurfaceBrush" Color="#2C2C28" />
+    <SolidColorBrush x:Key="StudioSurfaceElevatedBrush" Color="#383834" />
+    <SolidColorBrush x:Key="StudioBorderSubtleBrush" Color="#444441" />
+    <SolidColorBrush x:Key="StudioAccentBrush" Color="#D97757" />
+    <SolidColorBrush x:Key="StudioAccentSoftBrush" Color="#22D97757" />
+    <SolidColorBrush x:Key="StudioCyanBrush" Color="#6EA8E6" />
+    <SolidColorBrush x:Key="StudioEmeraldBrush" Color="#9BBF6A" />
+    <SolidColorBrush x:Key="StudioVioletBrush" Color="#9D92EC" />
+    <SolidColorBrush x:Key="StudioAmberBrush" Color="#D4A27F" />
+    <SolidColorBrush x:Key="StudioHeroBorderBrush" Color="#4E4E49" />
+    <SolidColorBrush x:Key="StudioDropStrokeBrush" Color="#6B6B66" />
+    <SolidColorBrush x:Key="StudioInsetBrush" Color="#131311" />
+    <SolidColorBrush x:Key="StudioInsetScrimBrush" Color="#DD131311" />
+    <SolidColorBrush x:Key="StudioMediaBackdropBrush" Color="#0B0B0B" />
+    <SolidColorBrush x:Key="StudioMediaScrimBrush" Color="#DD0B0B0B" />
+    <SolidColorBrush x:Key="StudioSlateTintBrush" Color="#24949491" />
+    <SolidColorBrush x:Key="StudioAccentTintBrush" Color="#1ED97757" />
+    <SolidColorBrush x:Key="StudioAccentTintBorderBrush" Color="#33D97757" />
+    <SolidColorBrush x:Key="StudioVioletTintBrush" Color="#1E9D92EC" />
+    <SolidColorBrush x:Key="StudioVioletTintBorderBrush" Color="#339D92EC" />
+    <SolidColorBrush x:Key="StudioEmeraldTintBrush" Color="#1E9BBF6A" />
+    <SolidColorBrush x:Key="StudioEmeraldTintBorderBrush" Color="#339BBF6A" />
+    <SolidColorBrush x:Key="StudioCyanTintBrush" Color="#1E6EA8E6" />
+    <SolidColorBrush x:Key="StudioCyanTintBorderBrush" Color="#336EA8E6" />
+    <SolidColorBrush x:Key="StudioAmberTintBrush" Color="#1ED4A27F" />
+    <SolidColorBrush x:Key="StudioAmberTintBorderBrush" Color="#33D4A27F" />
+
+    <LinearGradientBrush x:Key="StudioHeroGradientBrush" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#3A2F2A" Offset="0" />
+        <GradientStop Color="#2C2B27" Offset="0.6" />
+        <GradientStop Color="#262622" Offset="1" />
+    </LinearGradientBrush>
+</ResourceDictionary>

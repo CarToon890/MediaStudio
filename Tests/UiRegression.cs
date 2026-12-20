@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
@@ -22,6 +23,9 @@ internal static class UiRegression
             var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             app.Resources = new ResourceDictionary { Source = new Uri("pack://application:,,,/MediaStudio;component/Themes/StudioResources.xaml") };
             SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+            MediaStudio.Services.UiMotion.Disabled = true; // captures must not show half-faded pages
+            Check(Release130Regression.ThemeSwitchProblem(app) == null, "Theme switch must reach existing elements");
+            Console.WriteLine("PASS: switching theme changes the colours views look up (dark, light, high contrast)");
             Dispatcher.CurrentDispatcher.BeginInvoke(new Action(async () =>
             {
                 MediaStudio.MainWindow? window = null;
@@ -29,20 +33,23 @@ internal static class UiRegression
                 {
                     var data = Directory.CreateDirectory(Path.Combine(root, "ui-settings")).FullName;
                     var output = Directory.CreateDirectory(Path.Combine(data, "โฟลเดอร์ผลลัพธ์สำหรับตรวจชื่อยาวและการตัดบรรทัด")).FullName;
-                    File.WriteAllText(Path.Combine(data, "settings.json"), JsonSerializer.Serialize(new AppSettings { DownloadDirectory = output, HasSeenEnginePrompt = true, HasCompletedOnboarding = true, LastVisitedTab = "Home" }));
+                    File.WriteAllText(Path.Combine(data, "settings.json"), JsonSerializer.Serialize(new AppSettings { DownloadDirectory = output, AutoUpdateYtDlp = false, WatchClipboardLinks = false, ThemeMode = "Dark", HasSeenEnginePrompt = true, HasCompletedOnboarding = true, LastVisitedTab = "Home" }));
                     var settings = new SettingsService(data);
                     var workspace = new MediaWorkspace(Path.Combine(data, "history.json"));
                     var gpuProbes = 0;
                     var gpu = new GpuCapabilityService((_, _) => { gpuProbes++; return Task.FromResult(false); });
                     using var ffmpeg = new FFmpegService(dependency, gpu);
-                    var downloader = new DownloaderViewModel(new PreviewDownloader(dependency), settings, dependency, workspace);
+                    var downloadHistory = new DownloadHistoryService(Path.Combine(data, "download-history.json"));
+                    var downloader = new DownloaderViewModel(new PreviewDownloader(dependency), settings, dependency, workspace, null, downloadHistory);
                     var converter = new ConverterViewModel(ffmpeg, settings, dependency, workspace);
                     var video = new TrimmerViewModel(ffmpeg, settings, dependency, workspace);
                     var audio = new AudioTrimmerViewModel(ffmpeg, settings, dependency, workspace);
                     var location = new OutputLocationViewModel(settings);
                     var settingsVm = new SettingsViewModel(settings, dependency, new NoConsent(), new AppUpdateService(), location, gpu);
-                    var vm = new MainViewModel(new HomeViewModel(workspace), downloader, converter, video, audio, new WorkspaceViewModel(workspace), settingsVm, dependency, settings, workspace, new NoConsent(), location);
-                    window = new MediaStudio.MainWindow(vm) { ShowActivated = false, MaxWidth = 1040 };
+                    var vm = new MainViewModel(new HomeViewModel(workspace), downloader, converter, video, audio, new WorkspaceViewModel(workspace), settingsVm, dependency, settings, workspace, new NoConsent(), location, new DownloadHistoryViewModel(downloadHistory));
+                    // The window gets its own coordinator: closing it while a view-model still holds a lease triggers the
+                    // shutdown path, which would permanently cancel the dependency shared with the later checks.
+                    window = new MediaStudio.MainWindow(vm, new DependencyService(), new NoConsent()) { ShowActivated = false, MaxWidth = 1040 };
                     window.Show();
                     window.Left = -30000; window.Top = -30000;
                     if (previewOnly)
@@ -83,8 +90,8 @@ internal static class UiRegression
                         window.Width = size.Width; window.Height = size.Height;
                         await Flush();
                         Check(vm.IsCompactNavigation == (window.ActualWidth < 1100), "Native compact navigation breakpoint");
-                        vm.IsCompactNavigation = size.Width < 1100;
-                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "Settings" })
+                        vm.IsCompactNavigation = size.Width < 1100; vm.IsShortWindow = size.Height < 600;
+                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })
                         {
                             vm.CurrentTab = page;
                             await Flush();
@@ -98,6 +105,8 @@ internal static class UiRegression
                         downloader.DownloadQueue.Add(new DownloadItem { Title = $"ไฟล์ตัวอย่างชื่อยาวสำหรับตรวจการจัดวาง_{i}_ต้นฉบับสำหรับแปลงและดาวน์โหลด.mp4", OutputPath = source, IsAudioOnly = i % 2 == 0, Status = i % 3 == 0 ? TaskState.Completed : TaskState.Failed, StatusMessage = "ตรวจสอบชื่อไฟล์และโฟลเดอร์ปลายทางแล้วลองใหม่" });
                         converter.ConversionList.Add(new ConversionItem { FileName = $"รายการทดสอบชื่อยาวสำหรับตรวจการตัดบรรทัด_{i}.mp4", SourceFilePath = source, OutputPath = source, Status = i % 3 == 0 ? TaskState.Completed : TaskState.Queued, StatusMessage = "พร้อมแปลงไฟล์" });
                     }
+                    for (var i = 0; i < 50; i++)
+                        downloadHistory.Add(new DownloadItem { Title = $"ประวัติดาวน์โหลดชื่อยาวสำหรับตรวจการจัดวางและการตัดบรรทัด_{i}_ต้นฉบับ", Url = "https://example.test/watch?v=" + new string('x', 120) + i, Quality = "1080p", IsAudioOnly = i % 2 == 0 }, source + (i % 5 == 0 ? ".missing" : ""));
                     converter.IsCompressEnabled = true;
                     vm.CurrentTab = "Downloader";
                     await Flush();
@@ -119,13 +128,34 @@ internal static class UiRegression
                         window.Width = size.Width; window.Height = size.Height;
                         await Flush();
                         Check(vm.IsCompactNavigation == (window.ActualWidth < 1100), "Native compact navigation breakpoint");
-                        vm.IsCompactNavigation = size.Width < 1100;
-                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "Settings" })
+                        vm.IsCompactNavigation = size.Width < 1100; vm.IsShortWindow = size.Height < 600;
+                        foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })
                         {
                             vm.CurrentTab = page;
                             await Flush();
                             Capture(window, Path.Combine(capture, size.Name + "-" + page + "-content.png"), size.Scale, size.Width, size.Height);
                             CheckHorizontalBounds(window);
+                            if (page is "Workspace" or "History")
+                                Check(Descendants(window).OfType<MediaStudio.Views.FilesTabs>().Any(x => x.IsVisible), $"Files tabs are shown on {page} at {size.Name}");
+                            if (page == "Trimmer" && size.Name is "1366-150" or "1920-150")
+                            {
+                                var captureStrip = Descendants(window).OfType<MediaStudio.Views.TrimTimeline>().First(x => x.IsVisible);
+                                captureStrip.ShowLabels = true;
+                                var scroller = Descendants(window).OfType<ScrollViewer>().First(x => x.IsVisible && x.ScrollableHeight > 0 && Descendants(x).Contains(captureStrip));
+                                captureStrip.BringIntoView();
+                                scroller.ScrollToEnd();
+                                await Flush();
+                                Capture(window, Path.Combine(capture, size.Name + "-Trimmer-strip.png"), size.Scale, size.Width, size.Height);
+                                scroller.ScrollToTop();
+                                captureStrip.ShowLabels = false;
+                                await Flush();
+                            }
+                            if (page == "Trimmer")
+                            {
+                                var strip = Descendants(window).OfType<MediaStudio.Views.TrimTimeline>().FirstOrDefault(x => x.IsVisible);
+                                Check(strip != null && strip.ActualWidth > 120 && strip.ActualHeight >= 60 && strip.Duration > 0 && strip.Thumbnails?.Count == 14 && strip.Peaks?.Count > 0,
+                                    $"Trim timeline shows frames and waveform at {size.Name}");
+                            }
                             if (page is "Downloader" or "Converter")
                             {
                                 var queue = Descendants(window).OfType<ListBox>().First(x => x.IsVisible && x.Items.Count == 50);
@@ -147,8 +177,90 @@ internal static class UiRegression
                                 var bounds = save.TransformToAncestor(scroller).TransformBounds(new Rect(save.RenderSize));
                                 Check(bounds.Top >= 0 && bounds.Bottom <= scroller.ActualHeight, "Audio save must be reachable by vertical scrolling");
                                 scroller.ScrollToTop();
+                                var audioStrip = (MediaStudio.Views.TrimTimeline)audioView.FindName("Timeline");
+                                audioStrip.ShowLabels = true;
+                                audioStrip.BringIntoView();
+                                await Flush();
+                                Capture(window, Path.Combine(capture, "1366-175-AudioTrimmer-strip.png"), size.Scale, size.Width, size.Height);
+                                audioStrip.ShowLabels = false;
+                                scroller.ScrollToTop();
                             }
                         }
+                    }
+                    // Same pages with content, rendered in the light and high-contrast palettes at three sizes.
+                    foreach (var theme in new[] { "Light", "HighContrast" })
+                    {
+                        MediaStudio.Services.ThemeService.ApplyEffective(theme);
+                        foreach (var size in matrix.Where(x => x.Name is "1366-150" or "1920-150" or "minimum"))
+                        {
+                            vm.IsCompactNavigation = size.Width < 1100; vm.IsShortWindow = size.Height < 600;
+                            window.Width = size.Width; window.Height = size.Height;
+                            await Flush();
+                            foreach (var page in new[] { "Home", "Downloader", "Converter", "Trimmer", "AudioTrimmer", "Workspace", "History", "Settings" })
+                            {
+                                vm.CurrentTab = page;
+                                await Flush();
+                                Capture(window, Path.Combine(capture, theme + "-" + size.Name + "-" + page + "-content.png"), size.Scale, size.Width, size.Height);
+                                CheckHorizontalBounds(window);
+                            }
+                        }
+                    }
+                    MediaStudio.Services.ThemeService.ApplyEffective("Dark");
+                    // Motion really runs (page fade/rise, button press) without errors and ends fully visible
+                    MediaStudio.Services.UiMotion.Disabled = false;
+                    foreach (var page in new[] { "Home", "Settings", "Workspace", "Trimmer" })
+                    {
+                        vm.CurrentTab = page;
+                        await Flush();
+                    }
+                    var pressButton = Descendants(window).OfType<System.Windows.Controls.Primitives.ButtonBase>().First(x => x.IsVisible && x.IsLoaded);
+                    pressButton.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonDownEvent, Source = pressButton });
+                    pressButton.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = UIElement.PreviewMouseLeftButtonUpEvent, Source = pressButton });
+                    await Task.Delay(450);
+                    await Flush();
+                    var shown = Descendants(window).OfType<MediaStudio.Views.TrimmerView>().First(x => x.IsVisible);
+                    Check(Math.Abs(shown.Opacity - 1) < 1e-6, "A page finishes its fade fully opaque");
+                    Check(!(pressButton.RenderTransform is ScaleTransform st) || Math.Abs(st.ScaleX - 1) < 1e-6, "A pressed button returns to normal size");
+                    MediaStudio.Services.UiMotion.Disabled = true;
+                    Console.WriteLine("PASS: interface motion runs and settles");
+
+                    // The how-to boxes are gone from the tool pages (hints live in the empty states instead)
+                    foreach (var page in new[] { "Downloader", "Converter", "Trimmer", "AudioTrimmer" })
+                    {
+                        vm.CurrentTab = page;
+                        await Flush();
+                        Check(!Descendants(window).OfType<Expander>().Any(x => x.IsVisible && x.Header is string h && h.StartsWith("วิธีใช้")), "No how-to expander on " + page);
+                    }
+                    Console.WriteLine("PASS: tool pages have no how-to expanders");
+
+                    // Keyboard control of the trim handles on the real control
+                    vm.CurrentTab = "Trimmer";
+                    await Flush();
+                    {
+                        var strip = Descendants(window).OfType<MediaStudio.Views.TrimTimeline>().First(x => x.IsVisible);
+                        video.StartSeconds = 0.2; video.EndSeconds = 0.8;
+                        await Flush();
+                        strip.Focus();
+                        await Flush();
+                        Check(strip.KeyPart == MediaStudio.Services.TrimTimelineMath.Part.Start, "Tab lands on the start handle first");
+                        var source = PresentationSource.FromVisual(strip);
+                        void Press(Key key, ModifierKeys mods = ModifierKeys.None)
+                        {
+                            var args = new KeyEventArgs(Keyboard.PrimaryDevice, source!, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent };
+                            strip.RaiseEvent(args);
+                            if (!args.Handled) strip.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source!, 0, key) { RoutedEvent = Keyboard.KeyDownEvent });
+                        }
+                        Press(Key.Right); await Flush();
+                        Check(Math.Abs(video.StartSeconds - 0.3) < 1e-6, $"Right nudges the start handle 0.1 s (got {video.StartSeconds})");
+                        Press(Key.Tab); await Flush();
+                        Check(strip.KeyPart == MediaStudio.Services.TrimTimelineMath.Part.End, "Tab moves to the end handle");
+                        Press(Key.Left); await Flush();
+                        Check(Math.Abs(video.EndSeconds - 0.7) < 1e-6, $"Left nudges the end handle 0.1 s (got {video.EndSeconds})");
+                        var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(strip);
+                        var range = peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.RangeValue) as System.Windows.Automation.Provider.IRangeValueProvider;
+                        Check(range != null && Math.Abs(range.Value - 0.7) < 1e-6 && range.SmallChange == 0.1, "Screen readers can read and set the focused handle");
+                        range!.SetValue(0.5);
+                        Check(Math.Abs(video.EndSeconds - 0.5) < 1e-6, "Setting the range value moves the handle");
                     }
                     vm.CurrentTab = "Downloader";
                     await Flush();

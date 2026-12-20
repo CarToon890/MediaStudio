@@ -86,6 +86,21 @@ try
     Console.WriteLine("PASS: all six target formats with compression requested");
     await PatchSafetyRegression.RunAsync(root, source, dependency);
     await GpuCapabilityRegression.RunAsync(root, source, dependency);
+    Release130Regression.RunStorageFallback(root);
+    await Release130Regression.RunShutdownAsync(root, ffmpegPath);
+    await Release130Regression.RunCompressionAsync(root, ffmpegPath, dependency);
+    await Release130Regression.RunFadeAsync(root, ffmpegPath, dependency);
+    Release130Regression.RunUploadPresets(root, ffmpeg, dependency);
+    await Release130Regression.RunYtDlpUpdateAsync(root);
+    await Release130Regression.RunDownloaderInfoAsync(root);
+    await Release130Regression.RunClipboardAsync(root, ffmpeg, dependency);
+    await Release130Regression.RunHistoryAsync(root);
+    Release130Regression.RunFilesNavigation();
+    Release130Regression.RunMotionRules();
+    Release130Regression.RunConverterSummary();
+    Release130Regression.RunPaletteConsistency();
+    Release130Regression.RunThemeChoice(root);
+    if (args.Contains("--core-only")) Release130Regression.RunThemeApply();
     await TrimAccuracyRegression.RunAsync(root, ffmpegPath, dependency);
     TrimmerShortcutRegression.Run();
 
@@ -164,6 +179,7 @@ try
         Check(process.ExitCode == 0, "Generate no-audio media: " + error);
     }
     Check(!(await ffmpeg.AnalyzeAudioAsync(noAudioSource, 50)).Success, "Video without audio was accepted by Audio Trimmer");
+    await Release130Regression.RunTrimTimelineAsync(root, ffmpegPath, dependency, source, noAudioSource);
     foreach (var format in new[] { "MP3", "WAV", "FLAC" })
     {
         var trim = await ffmpeg.TrimAudioAsync(source, TimeSpan.FromSeconds(.1), TimeSpan.FromSeconds(.8), output, format);

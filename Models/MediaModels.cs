@@ -214,6 +214,9 @@ public class ConversionItem : ObservableObject
     private int _targetSizeMb = 25;
     public int TargetSizeMb { get => _targetSizeMb; set => SetProperty(ref _targetSizeMb, value); }
 
+    /// <summary>Set by the converter after inspecting the source; the audio track is part of the size budget.</summary>
+    public bool SourceHasAudio { get; set; } = true;
+
     private double _progress;
     public double Progress { get => _progress; set => SetProperty(ref _progress, value); }
 

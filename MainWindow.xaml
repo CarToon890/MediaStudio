@@ -10,7 +10,7 @@
                  d:DataContext="{d:DesignInstance Type=viewmodels:MainViewModel}"
                  Title="MediaStudio"
                  Icon="pack://application:,,,/MediaStudio;component/Assets/MediaStudio.ico"
-                 Background="{StaticResource StudioCanvasBrush}"
+                 Background="{DynamicResource StudioCanvasBrush}"
                  ExtendsContentIntoTitleBar="True"
                  WindowBackdropType="Mica"
                  UseLayoutRounding="True"
@@ -38,19 +38,24 @@
 
             <!-- Studio Sidebar Navigation -->
             <Border Grid.Column="0"
-                    Background="{StaticResource StudioSidebarBrush}"
+                    Background="{DynamicResource StudioSidebarBrush}"
                     BorderThickness="0,0,1,0"
-                    BorderBrush="{StaticResource StudioBorderSubtleBrush}"
+                    BorderBrush="{DynamicResource StudioBorderSubtleBrush}"
                     Padding="10,12">
+                <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
                         <!-- Brand Header -->
                         <StackPanel Margin="8,4,8,20"
                                     Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border Width="28" Height="28" CornerRadius="7" Background="{StaticResource StudioAccentSoftBrush}"
-                                        BorderBrush="{StaticResource StudioAccentBrush}" BorderThickness="1" Margin="0,0,10,0">
-                                    <ui:SymbolIcon Symbol="Filmstrip24" FontSize="15" Foreground="{StaticResource StudioAccentBrush}" />
+                                <Border Width="28" Height="28" CornerRadius="7" Background="{DynamicResource StudioAccentSoftBrush}"
+                                        BorderBrush="{DynamicResource StudioAccentBrush}" BorderThickness="1" Margin="0,0,10,0">
+                                    <ui:SymbolIcon Symbol="Filmstrip24" FontSize="15" Foreground="{DynamicResource StudioAccentBrush}" />
                                 </Border>
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock Text="MediaStudio" FontSize="17" FontWeight="Bold" />
@@ -60,17 +65,12 @@
                             </StackPanel>
                         </StackPanel>
 
-                        <TextBlock Text="เครื่องมือ" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                   Margin="10,0,0,8"
-                                   Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-
                         <!-- Home -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Home"
-                                   Appearance="{Binding CurrentTab, Converter={StaticResource ActiveTabAppearanceConverter}, ConverterParameter=Home}"
+                                   Style="{StaticResource NavButton}" Tag="Home"
                                    ToolTip="หน้าเริ่มต้น" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="หน้าเริ่มต้น"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -82,12 +82,17 @@
                             </Grid>
                         </ui:Button>
 
+                        <TextBlock Text="เครื่องมือ" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                                   Margin="10,12,0,8"
+                                   Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+
                         <!-- Downloader -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Downloader"
-                                   Appearance="{Binding CurrentTab, Converter={StaticResource ActiveTabAppearanceConverter}, ConverterParameter=Downloader}"
+                                   Style="{StaticResource NavButton}" Tag="Downloader"
                                    ToolTip="{Binding DownloaderNavTitle}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding DownloaderNavTitle}"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                    IsEnabled="{Binding EnginesReady}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -98,7 +103,7 @@
                                 <ui:SymbolIcon Symbol="ArrowDownload24" FontSize="18" />
                                 <TextBlock Grid.Column="1" Text="ดาวน์โหลด" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="Medium"
                                            Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                                <Border Grid.Column="2" Background="{StaticResource StudioAccentBrush}" CornerRadius="99" Padding="6,1" VerticalAlignment="Center">
+                                <Border Grid.Column="2" Background="{DynamicResource StudioAccentBrush}" CornerRadius="99" Padding="6,1" VerticalAlignment="Center">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Margin" Value="4,0,0,0" />
@@ -115,11 +120,11 @@
                         </ui:Button>
 
                         <!-- Converter -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Converter"
-                                   Appearance="{Binding CurrentTab, Converter={StaticResource ActiveTabAppearanceConverter}, ConverterParameter=Converter}"
+                                   Style="{StaticResource NavButton}" Tag="Converter"
                                    ToolTip="{Binding ConverterNavTitle}" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="{Binding ConverterNavTitle}"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                    IsEnabled="{Binding EnginesReady}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -130,7 +135,7 @@
                                 <ui:SymbolIcon Symbol="ArrowSync24" FontSize="18" />
                                 <TextBlock Grid.Column="1" Text="แปลงไฟล์" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="Medium"
                                            Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                                <Border Grid.Column="2" Background="{StaticResource StudioVioletBrush}" CornerRadius="99" Padding="6,1" VerticalAlignment="Center">
+                                <Border Grid.Column="2" Background="{DynamicResource StudioVioletBrush}" CornerRadius="99" Padding="6,1" VerticalAlignment="Center">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Margin" Value="4,0,0,0" />
@@ -147,11 +152,11 @@
                         </ui:Button>
 
                         <!-- Video Trimmer -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Trimmer"
-                                   Appearance="{Binding CurrentTab, Converter={StaticResource ActiveTabAppearanceConverter}, ConverterParameter=Trimmer}"
+                                   Style="{StaticResource NavButton}" Tag="Trimmer"
                                    ToolTip="ตัดวิดีโอ" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="ตัดวิดีโอ"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                    IsEnabled="{Binding EnginesReady}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -165,11 +170,11 @@
                         </ui:Button>
 
                         <!-- Audio Trimmer -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="AudioTrimmer"
-                                   Appearance="{Binding CurrentTab, Converter={StaticResource ActiveTabAppearanceConverter}, ConverterParameter=AudioTrimmer}"
+                                   Style="{StaticResource NavButton}" Tag="AudioTrimmer"
                                    ToolTip="ตัดและปรับเสียง" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="ตัดและปรับเสียง"
-                                   Padding="10,9" Margin="0,0,0,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                   Margin="0,0,0,12" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                    IsEnabled="{Binding EnginesReady}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
@@ -182,36 +187,36 @@
                             </Grid>
                         </ui:Button>
 
-                        <Border Height="1" Background="{StaticResource StudioBorderSubtleBrush}" Margin="6,0,6,12" />
+                        <Border Height="1" Background="{DynamicResource StudioBorderSubtleBrush}" Margin="6,0,6,12" />
 
-                        <TextBlock Text="จัดการ" FontSize="11" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextFillColorTertiaryBrush}"
-                                   Margin="10,0,0,8"
-                                   Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
 
-                        <!-- Workspace -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
-                                   Command="{Binding NavigateCommand}" CommandParameter="Workspace"
-                                   Appearance="{Binding CurrentTab, Converter={StaticResource ActiveTabAppearanceConverter}, ConverterParameter=Workspace}"
-                                   ToolTip="คลังงาน" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="คลังงาน"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                        <!-- Files: library and download history -->
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
+                                   Command="{Binding NavigateCommand}" CommandParameter="Files"
+                                   Style="{StaticResource NavButton}" Tag="Files"
+                                   ToolTip="ไฟล์ของฉัน" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="ไฟล์ของฉัน"
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
                                 <ui:SymbolIcon Symbol="FolderOpen24" FontSize="18" />
-                                <TextBlock Grid.Column="1" Text="คลังงาน" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="Medium"
+                                <TextBlock Grid.Column="1" Text="ไฟล์ของฉัน" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="Medium"
                                            Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                             </Grid>
                         </ui:Button>
 
+
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Row="1" Margin="0,8,0,0">
                         <!-- Settings -->
-                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" MinHeight="40" CornerRadius="8"
+                        <ui:Button FocusVisualStyle="{StaticResource KeyboardFocus}" CornerRadius="8"
                                    Command="{Binding NavigateCommand}" CommandParameter="Settings"
-                                   Appearance="{Binding CurrentTab, Converter={StaticResource ActiveTabAppearanceConverter}, ConverterParameter=Settings}"
+                                   Style="{StaticResource NavButton}" Tag="Settings"
                                    ToolTip="ตั้งค่า" ToolTipService.ShowOnDisabled="True" AutomationProperties.Name="ตั้งค่า"
-                                   Padding="10,9" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                                   Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -222,12 +227,12 @@
                                            Visibility="{Binding IsCompactNavigation, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
                             </Grid>
                         </ui:Button>
-                    </StackPanel>
-                </ScrollViewer>
+                </StackPanel>
+                </Grid>
             </Border>
 
             <!-- Content Canvas with Smooth Fade + Slide Transitions -->
-            <Grid Grid.Column="1" Background="{StaticResource StudioCanvasBrush}">
+            <Grid Grid.Column="1" Background="{DynamicResource StudioCanvasBrush}">
                 <views:HomeView DataContext="{Binding}">
                     <views:HomeView.Style>
                         <Style TargetType="views:HomeView" BasedOn="{StaticResource AnimatedPageTransition}">
@@ -306,6 +311,19 @@
                     </views:WorkspaceView.Style>
                 </views:WorkspaceView>
 
+                <views:DownloadHistoryView DataContext="{Binding HistoryVm}">
+                    <views:DownloadHistoryView.Style>
+                        <Style TargetType="views:DownloadHistoryView" BasedOn="{StaticResource AnimatedPageTransition}">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding DataContext.CurrentTab, RelativeSource={RelativeSource AncestorType=ui:FluentWindow}}" Value="History">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </views:DownloadHistoryView.Style>
+                </views:DownloadHistoryView>
+
                 <views:SettingsView DataContext="{Binding SettingsVm}">
                     <views:SettingsView.Style>
                         <Style TargetType="views:SettingsView" BasedOn="{StaticResource AnimatedPageTransition}">
@@ -323,14 +341,34 @@
 
         <!-- Studio Status Strip -->
         <Border Grid.Row="2"
-                Background="{StaticResource StudioSidebarBrush}"
+                Background="{DynamicResource StudioSidebarBrush}"
                 BorderThickness="0,1,0,0"
-                BorderBrush="{StaticResource StudioBorderSubtleBrush}"
+                BorderBrush="{DynamicResource StudioBorderSubtleBrush}"
                 Padding="16,8">
             <StackPanel>
+                <Border Background="{DynamicResource StudioCanvasBrush}" CornerRadius="8" Padding="12,8" Margin="0,0,0,8"
+                        Visibility="{Binding ShowClipboardBar, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <ui:TextBlock Text="พบลิงก์วิดีโอในคลิปบอร์ด ต้องการโหลดไหม?" FontWeight="SemiBold" />
+                            <TextBlock Text="{Binding ClipboardLink}" TextTrimming="CharacterEllipsis" Style="{StaticResource SecondaryText}"
+                                       AutomationProperties.Name="ลิงก์ในคลิปบอร์ด" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <ui:Button MinHeight="34" CornerRadius="8" Appearance="Primary" Content="โหลด" Margin="0,0,8,0"
+                                       Command="{Binding AcceptClipboardLinkCommand}" FocusVisualStyle="{StaticResource KeyboardFocus}" />
+                            <ui:Button MinHeight="34" CornerRadius="8" Content="ไม่ต้อง"
+                                       Command="{Binding DismissClipboardLinkCommand}" FocusVisualStyle="{StaticResource KeyboardFocus}" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
                 <ui:TextBlock Text="{Binding Workspace.PersistenceWarning}"
                               TextWrapping="Wrap"
-                              Foreground="{StaticResource StudioAmberBrush}"
+                              Foreground="{DynamicResource StudioAmberBrush}"
                               Margin="0,0,0,6"
                               Visibility="{Binding Workspace.HasPersistenceWarning, Converter={StaticResource BooleanToVisibilityConverter}}"
                               AutomationProperties.LiveSetting="Polite" />
@@ -343,10 +381,10 @@
                     <Ellipse Grid.Column="0" Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,8,0">
                         <Ellipse.Style>
                             <Style TargetType="Ellipse">
-                                <Setter Property="Fill" Value="{StaticResource StudioAmberBrush}" />
+                                <Setter Property="Fill" Value="{DynamicResource StudioAmberBrush}" />
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding EnginesReady}" Value="True">
-                                        <Setter Property="Fill" Value="{StaticResource StudioEmeraldBrush}" />
+                                        <Setter Property="Fill" Value="{DynamicResource StudioEmeraldBrush}" />
                                     </DataTrigger>
                                 </Style.Triggers>
                             </Style>

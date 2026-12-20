@@ -61,6 +61,9 @@ public sealed class AudioTrimmerViewModel : ObservableObject
             return $"{VolumePercent:F0}% ({db:+0.0;-0.0;0.0} dB)";
         }
     }
+    private bool _fadeEdges;
+    /// <summary>Fades the first and last 20 ms of the saved clip so cutting mid-waveform does not click.</summary>
+    public bool FadeEdges { get => _fadeEdges; set => SetProperty(ref _fadeEdges, value); }
     private bool _isPlaying;
     public bool IsPlaying { get => _isPlaying; set { if (SetProperty(ref _isPlaying, value)) OnPropertyChanged(nameof(PlayButtonText)); } }
     public string PlayButtonText => IsPlaying ? "หยุดชั่วคราว" : "เล่นช่วงที่เลือก";
@@ -218,7 +221,7 @@ public sealed class AudioTrimmerViewModel : ObservableObject
             var output = _settings.Settings.DownloadDirectory;
             Directory.CreateDirectory(output);
             var result = await _ffmpeg.TrimAudioAsync(SourceFilePath, TimeSpan.FromSeconds(StartSeconds), TimeSpan.FromSeconds(EndSeconds),
-                output, SelectedOutputFormat, VolumePercent);
+                output, SelectedOutputFormat, VolumePercent, FadeEdges);
             if (!result.Success)
             {
                 StatusText = $"ตัดเสียงไม่สำเร็จ: {result.ErrorMessage}";

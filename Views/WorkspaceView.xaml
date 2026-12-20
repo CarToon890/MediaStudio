@@ -10,18 +10,19 @@
         </Grid.RowDefinitions>
 
         <StackPanel Margin="0,0,0,18">
-            <ui:TextBlock TextWrapping="Wrap" Text="คลังงาน" Style="{StaticResource PageTitle}" />
+            <ui:TextBlock TextWrapping="Wrap" Text="ไฟล์ของฉัน" Style="{StaticResource PageTitle}" />
+            <views:FilesTabs />
             <ui:TextBlock Text="รวมไฟล์ที่นำเข้าและผลลัพธ์ล่าสุด 50 รายการ เพื่อเปิดหรือส่งต่อไปยังเครื่องมืออื่น — ลบออกจากประวัติแล้วไฟล์ในเครื่องจะไม่ถูกลบ"
                           TextWrapping="Wrap" Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
             <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" Margin="0,8,0,0"
-                       Foreground="{StaticResource StudioAmberBrush}" AutomationProperties.LiveSetting="Polite" />
+                       Foreground="{DynamicResource StudioAmberBrush}" AutomationProperties.LiveSetting="Polite" />
         </StackPanel>
 
         <Border Grid.Row="1" Style="{StaticResource Surface}" Margin="0">
             <Grid>
                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
                             Visibility="{Binding HasAssets, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                    <Border Width="56" Height="56" CornerRadius="14" Background="{StaticResource StudioSurfaceElevatedBrush}" HorizontalAlignment="Center">
+                    <Border Width="56" Height="56" CornerRadius="14" Background="{DynamicResource StudioSurfaceElevatedBrush}" HorizontalAlignment="Center">
                         <ui:SymbolIcon Symbol="FolderOpen24" FontSize="26" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                     </Border>
                     <ui:TextBlock TextWrapping="Wrap" Text="ยังไม่มีไฟล์ในคลังงาน" FontTypography="Subtitle" Margin="0,12,0,0" HorizontalAlignment="Center" />
@@ -54,9 +55,9 @@
                                                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                         </StackPanel>
                                         <Border Grid.Column="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Top"
-                                                Background="{StaticResource StudioAccentSoftBrush}">
+                                                Background="{DynamicResource StudioAccentSoftBrush}">
                                             <ui:TextBlock Text="{Binding KindLabel}" FontSize="11.5" FontWeight="SemiBold"
-                                                          Foreground="{StaticResource StudioAccentBrush}" />
+                                                          Foreground="{DynamicResource StudioAccentBrush}" />
                                         </Border>
                                     </Grid>
                                     <WrapPanel Grid.Row="1" Margin="0,12,0,0">

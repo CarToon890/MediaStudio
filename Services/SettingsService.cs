@@ -6,10 +6,17 @@ namespace MediaStudio.Services;
 
 public class AppSettings
 {
-    public string DownloadDirectory { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "MediaStudio");
+    public static string DefaultDownloadDirectory => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "MediaStudio");
+    public string DownloadDirectory { get; set; } = DefaultDownloadDirectory;
     public bool EnableHardwareAcceleration { get; set; } = true;
     public string PreferredVideoQuality { get; set; } = "1080p";
     public string PreferredAudioFormat { get; set; } = "MP3";
+    /// <summary>Check for a newer yt-dlp at startup and install it into the user profile (no admin rights).</summary>
+    public bool AutoUpdateYtDlp { get; set; } = true;
+    /// <summary>"System" (follow Windows), "Light" or "Dark".</summary>
+    public string ThemeMode { get; set; } = "System";
+    /// <summary>When the window is activated and the clipboard holds a video link, offer to download it.</summary>
+    public bool WatchClipboardLinks { get; set; } = true;
     public bool HasCompletedOnboarding { get; set; }
     public bool HasSeenEnginePrompt { get; set; }
     public string LastVisitedTab { get; set; } = "Home";
@@ -21,6 +28,9 @@ public class SettingsService
     public AppSettings Settings { get; private set; }
 
     public event Action? OutputDirectoryChanged;
+
+    /// <summary>Set when the saved output folder could not be used at startup and the default Downloads folder replaced it.</summary>
+    public string? StartupNotice { get; private set; }
 
     public SettingsService() : this(null) { }
 
@@ -34,7 +44,40 @@ public class SettingsService
         _settingsFilePath = Path.Combine(appDataDir, "settings.json");
 
         Settings = LoadSettings();
-        Directory.CreateDirectory(Settings.DownloadDirectory);
+        EnsureDownloadDirectory();
+    }
+
+    // A saved folder on a drive that is gone (unplugged USB, disconnected network share) must never stop the app from opening.
+    private void EnsureDownloadDirectory()
+    {
+        var configured = Settings.DownloadDirectory;
+        if (TryPrepareDirectory(configured)) return;
+
+        var fallback = AppSettings.DefaultDownloadDirectory;
+        if (!TryPrepareDirectory(fallback))
+            fallback = Path.Combine(Path.GetTempPath(), "MediaStudio");
+        TryPrepareDirectory(fallback);
+        Settings.DownloadDirectory = fallback;
+        StartupNotice = string.IsNullOrWhiteSpace(configured)
+            ? $"ไม่พบโฟลเดอร์บันทึกที่ตั้งไว้ จึงใช้โฟลเดอร์ {fallback} แทน เปลี่ยนได้ในหน้าตั้งค่า"
+            : $"ไม่สามารถใช้โฟลเดอร์บันทึก \"{configured}\" ได้ (ไดรฟ์อาจถูกถอดออกหรือไม่มีสิทธิ์เข้าถึง) จึงใช้โฟลเดอร์ {fallback} แทน เปลี่ยนได้ในหน้าตั้งค่า";
+        SaveSettings();
+    }
+
+    private static bool TryPrepareDirectory(string? path)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path)) return false;
+            var fullPath = Path.GetFullPath(path);
+            var root = Path.GetPathRoot(fullPath);
+            if (!string.IsNullOrEmpty(root) && !Directory.Exists(root)) return false;
+            Directory.CreateDirectory(fullPath);
+            var probe = Path.Combine(fullPath, ".mediastudio-write-" + Guid.NewGuid().ToString("N"));
+            using (new FileStream(probe, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1, FileOptions.DeleteOnClose)) { }
+            return true;
+        }
+        catch { return false; }
     }
 
     private AppSettings LoadSettings()

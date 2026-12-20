@@ -35,6 +35,7 @@ public class ConverterViewModel : ObservableObject
             {
                 OnPropertyChanged(nameof(CanCompressVideo));
                 if (!CanCompressVideo) IsCompressEnabled = false;
+                OnPropertyChanged(nameof(SummaryText));
             }
         }
     }
@@ -42,10 +43,20 @@ public class ConverterViewModel : ObservableObject
     public bool CanCompressVideo => SelectedTargetFormat is "MP4" or "MKV";
 
     private bool _isCompressEnabled;
-    public bool IsCompressEnabled { get => _isCompressEnabled; set => SetProperty(ref _isCompressEnabled, value); }
+    public bool IsCompressEnabled { get => _isCompressEnabled; set { if (SetProperty(ref _isCompressEnabled, value)) OnPropertyChanged(nameof(SummaryText)); } }
 
     private int _targetSizeMb = 25;
-    public int TargetSizeMb { get => _targetSizeMb; set => SetProperty(ref _targetSizeMb, value); }
+    public int TargetSizeMb { get => _targetSizeMb; set { if (SetProperty(ref _targetSizeMb, value)) OnPropertyChanged(nameof(SummaryText)); } }
+
+    /// <summary>One line saying what "start" will do with the current settings, e.g. "MP4 ไม่เกิน 20 MB สำหรับ Discord".</summary>
+    public string SummaryText => Summarize(SelectedTargetFormat, IsCompressEnabled && CanCompressVideo, TargetSizeMb);
+
+    internal static string Summarize(string format, bool compress, int targetMb)
+    {
+        if (!compress) return format is "MP3" or "WAV" or "FLAC" ? $"{format} เสียงอย่างเดียว" : format == "GIF" ? "GIF ภาพเคลื่อนไหว" : $"{format} คงคุณภาพเดิม ไม่บีบอัด";
+        var app = targetMb == UploadLimit.Discord.Megabytes ? $" สำหรับ {UploadLimit.Discord.App}" : targetMb == UploadLimit.Line.Megabytes ? $" สำหรับ {UploadLimit.Line.App}" : string.Empty;
+        return $"{format} ไม่เกิน {targetMb} MB{app}";
+    }
 
     private bool _isConverting;
     public bool IsConverting { get => _isConverting; set { if (SetProperty(ref _isConverting, value)) StartConversionCommand?.NotifyCanExecuteChanged(); } }
@@ -76,6 +87,11 @@ public class ConverterViewModel : ObservableObject
     public IRelayCommand<ConversionItem> PlayItemCommand { get; }
     public IRelayCommand<ConversionItem> CancelTaskCommand { get; }
     public IRelayCommand CancelAllCommand { get; }
+    public IRelayCommand<UploadLimit> ApplyUploadLimitCommand { get; }
+    public string DiscordPresetLabel => $"Discord ({UploadLimit.Discord.Megabytes} MB)";
+    public string LinePresetLabel => $"LINE ({UploadLimit.Line.Megabytes} MB)";
+    public UploadLimit DiscordLimit => UploadLimit.Discord;
+    public UploadLimit LineLimit => UploadLimit.Line;
     public IRelayCommand<ConversionItem> SendToVideoTrimmerCommand { get; }
     public IRelayCommand<ConversionItem> SendToAudioTrimmerCommand { get; }
 
@@ -94,6 +110,7 @@ public class ConverterViewModel : ObservableObject
         PlayItemCommand = new RelayCommand<ConversionItem>(PlayItem);
         CancelTaskCommand = new RelayCommand<ConversionItem>(CancelTask);
         CancelAllCommand = new RelayCommand(CancelAll);
+        ApplyUploadLimitCommand = new RelayCommand<UploadLimit>(ApplyUploadLimit);
         SendToVideoTrimmerCommand = new RelayCommand<ConversionItem>(item => Send(item, ToolDestination.VideoTrimmer));
         SendToAudioTrimmerCommand = new RelayCommand<ConversionItem>(item => Send(item, ToolDestination.AudioTrimmer));
 
@@ -251,6 +268,16 @@ public class ConverterViewModel : ObservableObject
     {
         var error = ResultFileService.Open(item?.OutputPath ?? string.Empty, folder: false);
         if (!string.IsNullOrEmpty(error)) { StatusText = error; if (item != null) item.StatusMessage = error; }
+    }
+
+    // Shortcut to the existing size-targeted compression: MP4 + compress + the app's upload limit.
+    private void ApplyUploadLimit(UploadLimit? limit)
+    {
+        if (limit is null || IsConverting) return;
+        SelectedTargetFormat = "MP4";
+        IsCompressEnabled = true;
+        TargetSizeMb = limit.Megabytes;
+        StatusText = $"ตั้งบีบอัดเป็น MP4 ไม่เกิน {limit.Megabytes} MB สำหรับส่งใน {limit.App}";
     }
 
     private void CancelTask(ConversionItem? item)

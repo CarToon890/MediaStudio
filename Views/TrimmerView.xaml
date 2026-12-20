@@ -16,6 +16,7 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
             <!-- Header -->
@@ -30,16 +31,15 @@
                         <TextBlock Text="{Binding InputContext}" Style="{StaticResource SecondaryText}" />
                     </StackPanel>
                     <Border Grid.Column="1" CornerRadius="6" Padding="10,4" VerticalAlignment="Top"
-                            Background="{StaticResource StudioSurfaceElevatedBrush}"
-                            BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1">
+                            Background="{DynamicResource StudioSurfaceElevatedBrush}"
+                            BorderBrush="{DynamicResource StudioBorderSubtleBrush}" BorderThickness="1">
                         <TextBlock Text="ตรงวินาที • เข้ารหัสใหม่เฉพาะรอยตัด" FontSize="11.5" FontWeight="SemiBold"
                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
                     </Border>
                 </Grid>
-                <Expander Header="วิธีใช้และคีย์ลัด" Margin="0,10,0,0">
-                    <TextBlock Text="เลือกหรือลากไฟล์มาวาง ใช้แถบเลื่อนใต้จอเพื่อดูภาพและกดตั้งจุดเริ่ม/สิ้นสุด หรือลากบนแถบช่วงเวลาด้านขวา (คีย์ลัด: Space เล่น/หยุด, [ ตั้งจุดเริ่ม, ] ตั้งจุดสิ้นสุด, Ctrl+O เปิดไฟล์)"
-                               TextWrapping="Wrap" Margin="0,8,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                </Expander>
+                <TextBlock Text="คีย์ลัด: Space เล่น/หยุด • [ ตั้งจุดเริ่ม • ] ตั้งจุดสิ้นสุด • Ctrl+O เปิดไฟล์ • Tab แล้วลูกศรเพื่อขยับที่จับ (Shift = ทีละ 1 วินาที)"
+                           Style="{StaticResource SecondaryText}" TextWrapping="Wrap" Margin="0,10,0,0"
+                           Visibility="{Binding HasLoadedFile, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
             </StackPanel>
 
             <!-- Compact File Selection Bar (Single StatusText location) -->
@@ -51,9 +51,9 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10" Background="#1E10B981"
-                            BorderBrush="#3310B981" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
-                        <ui:SymbolIcon Symbol="Video24" FontSize="20" Foreground="{StaticResource StudioEmeraldBrush}" />
+                    <Border Grid.Column="0" Width="40" Height="40" CornerRadius="10" Background="{DynamicResource StudioEmeraldTintBrush}"
+                            BorderBrush="{DynamicResource StudioEmeraldTintBorderBrush}" BorderThickness="1" Margin="0,0,14,0" VerticalAlignment="Center">
+                        <ui:SymbolIcon Symbol="Video24" FontSize="20" Foreground="{DynamicResource StudioEmeraldBrush}" />
                     </Border>
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
@@ -78,9 +78,7 @@
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" MinHeight="280" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" MinHeight="200" />
                         </Grid.RowDefinitions>
 
                         <!-- Monitor Header with Single Timecode Badge -->
@@ -90,11 +88,11 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <ui:TextBlock TextWrapping="Wrap" Text="ตัวอย่างวิดีโอ" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
-                            <Border Grid.Column="1" CornerRadius="6" Padding="10,4" Background="{StaticResource StudioSurfaceElevatedBrush}"
-                                    BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1">
+                            <Border Grid.Column="1" CornerRadius="6" Padding="10,4" Background="{DynamicResource StudioSurfaceElevatedBrush}"
+                                    BorderBrush="{DynamicResource StudioBorderSubtleBrush}" BorderThickness="1">
                                 <StackPanel Orientation="Horizontal">
                                     <TextBlock Text="{Binding CurrentPositionFormatted}" Style="{StaticResource MonoTimecodeText}"
-                                               FontSize="12.5" Foreground="{StaticResource StudioCyanBrush}" />
+                                               FontSize="12.5" Foreground="{DynamicResource StudioCyanBrush}" />
                                     <TextBlock Text=" / " FontSize="12.5" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                     <TextBlock Text="{Binding TotalDurationFormatted}" Style="{StaticResource MonoTimecodeText}"
                                                FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
@@ -103,8 +101,8 @@
                         </Grid>
 
                         <!-- Player Screen (Flexible Height) -->
-                        <Border Grid.Row="1" Background="#05070A" CornerRadius="10" MinHeight="280"
-                                BorderBrush="{StaticResource StudioBorderSubtleBrush}" BorderThickness="1" ClipToBounds="True">
+                        <Border Grid.Row="1" Background="{DynamicResource StudioMediaBackdropBrush}" CornerRadius="10" MinHeight="200"
+                                BorderBrush="{DynamicResource StudioBorderSubtleBrush}" BorderThickness="1" ClipToBounds="True">
                             <Grid>
                                 <MediaElement x:Name="PreviewPlayer"
                                               LoadedBehavior="Manual"
@@ -122,7 +120,7 @@
                                 <!-- Placeholder if no file loaded -->
                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
                                             Visibility="{Binding HasLoadedFile, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
-                                    <Border Width="54" Height="54" CornerRadius="14" Background="{StaticResource StudioSurfaceElevatedBrush}"
+                                    <Border Width="54" Height="54" CornerRadius="14" Background="{DynamicResource StudioSurfaceElevatedBrush}"
                                             HorizontalAlignment="Center">
                                         <ui:SymbolIcon Symbol="Video24" FontSize="26" Foreground="{DynamicResource TextFillColorTertiaryBrush}" />
                                     </Border>
@@ -131,7 +129,7 @@
                                 </StackPanel>
 
                                 <!-- Loading Indicator -->
-                                <Border Background="#DD05070A"
+                                <Border Background="{DynamicResource StudioMediaScrimBrush}"
                                         Visibility="{Binding IsLoading, Converter={StaticResource BooleanToVisibilityConverter}}">
                                     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <ui:ProgressRing IsIndeterminate="True" Width="36" Height="36" HorizontalAlignment="Center" />
@@ -142,64 +140,6 @@
                             </Grid>
                         </Border>
 
-                        <!-- Independent Playback Scrubber (does not alter Start/End trim markers) -->
-                        <Slider x:Name="ScrubberSlider" Grid.Row="2" Margin="0,10,0,6"
-                                AutomationProperties.Name="แถบเลื่อนตำแหน่งวิดีโอ"
-                                Minimum="0" Maximum="{Binding TotalSeconds}"
-                                Value="{Binding CurrentPositionSeconds, Mode=OneWay}"
-                                IsEnabled="{Binding CanEdit}"
-                                PreviewMouseLeftButtonDown="ScrubberSlider_PreviewMouseLeftButtonDown"
-                                PreviewMouseLeftButtonUp="ScrubberSlider_PreviewMouseLeftButtonUp"
-                                ValueChanged="ScrubberSlider_ValueChanged" />
-
-                        <!-- Transport & Quick Marker Controls -->
-                        <StackPanel Grid.Row="3">
-                            <WrapPanel Margin="0,2,0,10">
-                                <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
-                                           Command="{Binding TogglePlayCommand}"
-                                           IsEnabled="{Binding CanEdit}" Appearance="Secondary" Padding="14,6" Margin="0,0,8,0">
-                                    <StackPanel Orientation="Horizontal">
-                                        <ui:SymbolIcon Symbol="Play24" Margin="0,0,6,0"
-                                                       Visibility="{Binding IsPlaying, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                                        <ui:SymbolIcon Symbol="Pause24" Margin="0,0,6,0"
-                                                       Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                        <ui:TextBlock TextWrapping="Wrap" Text="เล่น"
-                                                      Visibility="{Binding IsPlaying, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
-                                        <ui:TextBlock TextWrapping="Wrap" Text="หยุดชั่วคราว"
-                                                      Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}" />
-                                    </StackPanel>
-                                </ui:Button>
-
-                                <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
-                                           Content="-1 วิ" ToolTip="ถอยหลัง 1 วินาที"
-                                           Command="{Binding NudgeBackwardCommand}" IsEnabled="{Binding CanEdit}"
-                                           Padding="12,6" Margin="0,0,6,0" />
-
-                                <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
-                                           Content="+1 วิ" ToolTip="เดินหน้า 1 วินาที"
-                                           Command="{Binding NudgeForwardCommand}" IsEnabled="{Binding CanEdit}"
-                                           Padding="12,6" />
-                            </WrapPanel>
-
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-
-                                <ui:Button MinHeight="36" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
-                                           Grid.Column="0" Content="ตั้งจุดเริ่ม ["
-                                           Command="{Binding SetStartToCurrentCommand}"
-                                           IsEnabled="{Binding CanEdit}"
-                                           HorizontalAlignment="Stretch" Margin="0,0,5,0" />
-
-                                <ui:Button MinHeight="36" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
-                                           Grid.Column="1" Content="ตั้งจุดสิ้นสุด ]"
-                                           Command="{Binding SetEndToCurrentCommand}"
-                                           IsEnabled="{Binding CanEdit}"
-                                           HorizontalAlignment="Stretch" Margin="5,0,0,0" />
-                            </Grid>
-                        </StackPanel>
                     </Grid>
                 </Border>
 
@@ -214,31 +154,11 @@
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <!-- Unified Visual Range Timeline -->
-                        <StackPanel Grid.Row="0" Margin="0,0,0,16">
-                            <Grid Margin="0,0,0,6">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <ui:TextBlock Text="ช่วงที่เลือกตัด" FontSize="14.5" FontWeight="SemiBold" />
-                                <ui:TextBlock Grid.Column="1" Text="ลากเส้นสีเขียว/ส้มเพื่อปรับช่วง" FontSize="11.5"
-                                              Foreground="{DynamicResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" />
-                            </Grid>
-                            <Border CornerRadius="8" Background="#0B0F17" BorderBrush="{StaticResource StudioBorderSubtleBrush}"
-                                    BorderThickness="1" ClipToBounds="True">
-                                <Grid x:Name="RangeTimelineHost" Height="56" Background="Transparent"
-                                      MouseLeftButtonDown="RangeTimelineHost_MouseLeftButtonDown"
-                                      MouseMove="RangeTimelineHost_MouseMove"
-                                      MouseLeftButtonUp="RangeTimelineHost_MouseLeftButtonUp"
-                                      SizeChanged="RangeTimelineHost_SizeChanged">
-                                    <Canvas x:Name="RangeTimelineCanvas" Height="56" IsHitTestVisible="False" />
-                                </Grid>
-                            </Border>
-                        </StackPanel>
-
+                        <!-- Details (summary cards + exact seconds): collapsible, open by default -->
+                        <Expander Grid.Row="1" Grid.RowSpan="2" Header="รายละเอียดเวลา" IsExpanded="True" Margin="0,0,0,16" Padding="0,10,0,0">
+                        <StackPanel>
                         <!-- Time Summary Cards (3 Columns) -->
-                        <Grid Grid.Row="1" Margin="0,0,0,16">
+                        <Grid Margin="0,0,0,16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
@@ -249,7 +169,7 @@
                                 <StackPanel HorizontalAlignment="Center">
                                     <ui:TextBlock TextWrapping="Wrap" Text="เวลาเริ่ม" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11.5" HorizontalAlignment="Center" />
                                     <TextBlock Text="{Binding StartTimeFormatted}" Style="{StaticResource MonoTimecodeText}"
-                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{StaticResource StudioEmeraldBrush}" />
+                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource StudioEmeraldBrush}" />
                                 </StackPanel>
                             </Border>
 
@@ -257,22 +177,22 @@
                                 <StackPanel HorizontalAlignment="Center">
                                     <ui:TextBlock TextWrapping="Wrap" Text="เวลาสิ้นสุด" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11.5" HorizontalAlignment="Center" />
                                     <TextBlock Text="{Binding EndTimeFormatted}" Style="{StaticResource MonoTimecodeText}"
-                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{StaticResource StudioAmberBrush}" />
+                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource StudioAmberBrush}" />
                                 </StackPanel>
                             </Border>
 
                             <Border Grid.Column="2" Style="{StaticResource SubtleSurface}" Padding="10,10" Margin="4,0,0,0"
-                                    BorderBrush="#333B82F6" Background="#143B82F6">
+                                    BorderBrush="{DynamicResource StudioAccentTintBorderBrush}" Background="{DynamicResource StudioAccentTintBrush}">
                                 <StackPanel HorizontalAlignment="Center">
                                     <ui:TextBlock TextWrapping="Wrap" Text="ความยาวหลังตัด" Foreground="{DynamicResource TextFillColorSecondaryBrush}" FontSize="11.5" HorizontalAlignment="Center" />
                                     <TextBlock Text="{Binding TrimDurationFormatted}" Style="{StaticResource MonoTimecodeText}"
-                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{StaticResource StudioAccentBrush}" />
+                                               FontSize="14" Margin="0,3,0,0" HorizontalAlignment="Center" Foreground="{DynamicResource StudioAccentBrush}" />
                                 </StackPanel>
                             </Border>
                         </Grid>
 
                         <!-- Precision Numeric Time Inputs -->
-                        <Grid Grid.Row="2" Margin="0,0,0,16">
+                        <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="12" />
@@ -287,7 +207,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Ellipse Width="7" Height="7" Fill="{StaticResource StudioEmeraldBrush}" Margin="0,0,6,0" />
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource StudioEmeraldBrush}" Margin="0,0,6,0" />
                                             <ui:TextBlock Text="เริ่ม (วินาที)" FontSize="12" FontWeight="SemiBold" />
                                         </StackPanel>
                                         <ui:Button Grid.Column="1" MinHeight="26" CornerRadius="6" FocusVisualStyle="{StaticResource KeyboardFocus}"
@@ -307,7 +227,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <Ellipse Width="7" Height="7" Fill="{StaticResource StudioAmberBrush}" Margin="0,0,6,0" />
+                                            <Ellipse Width="7" Height="7" Fill="{DynamicResource StudioAmberBrush}" Margin="0,0,6,0" />
                                             <ui:TextBlock Text="สิ้นสุด (วินาที)" FontSize="12" FontWeight="SemiBold" />
                                         </StackPanel>
                                         <ui:Button Grid.Column="1" MinHeight="26" CornerRadius="6" FocusVisualStyle="{StaticResource KeyboardFocus}"
@@ -319,6 +239,9 @@
                                 </StackPanel>
                             </Border>
                         </Grid>
+
+                        </StackPanel>
+                        </Expander>
 
                         <!-- Spacer -->
                         <Border Grid.Row="3" />
@@ -346,6 +269,90 @@
                     </Grid>
                 </Border>
             </views:ResponsiveColumnsPanel>
+
+            <!-- Full-width trim strip with transport and fine adjustment -->
+            <Border Grid.Row="3" Style="{StaticResource Surface}" Margin="0,16,0,0">
+    <StackPanel>
+                    <!-- iPhone-style strip: frames + waveform + yellow handles + playhead -->
+                    <views:TrimTimeline x:Name="Timeline" Margin="0,0,0,10" Height="76"
+                                        AutomationProperties.Name="แถบตัดวิดีโอ ลากที่จับสีเหลืองเพื่อเลือกช่วง ลูกศรซ้ายขวาเลื่อนหัวอ่านทีละ 0.1 วินาที"
+                                        Duration="{Binding TotalSeconds}"
+                                        Start="{Binding StartSeconds, Mode=TwoWay}"
+                                        End="{Binding EndSeconds, Mode=TwoWay}"
+                                        Position="{Binding CurrentPositionSeconds, Mode=OneWay}"
+                                        Peaks="{Binding WaveformPeaks}"
+                                        Thumbnails="{Binding Filmstrip}"
+                                        IsEnabled="{Binding CanEdit}" />
+
+                    <!-- Transport & Quick Marker Controls -->
+                    <StackPanel>
+                        <WrapPanel Margin="0,2,0,10">
+                            <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                       Command="{Binding TogglePlayCommand}"
+                                       IsEnabled="{Binding CanEdit}" Appearance="Secondary" Padding="14,6" Margin="0,0,8,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:SymbolIcon Symbol="Play24" Margin="0,0,6,0"
+                                                   Visibility="{Binding IsPlaying, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                                    <ui:SymbolIcon Symbol="Pause24" Margin="0,0,6,0"
+                                                   Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                    <ui:TextBlock TextWrapping="Wrap" Text="เล่น"
+                                                  Visibility="{Binding IsPlaying, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                                    <ui:TextBlock TextWrapping="Wrap" Text="หยุดชั่วคราว"
+                                                  Visibility="{Binding IsPlaying, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                </StackPanel>
+                            </ui:Button>
+
+                            <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                       Content="-1 วิ" ToolTip="ถอยหลัง 1 วินาที"
+                                       Command="{Binding NudgeBackwardCommand}" IsEnabled="{Binding CanEdit}"
+                                       Padding="12,6" Margin="0,0,6,0" />
+
+                            <ui:Button MinHeight="38" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                       Content="+1 วิ" ToolTip="เดินหน้า 1 วินาที"
+                                       Command="{Binding NudgeForwardCommand}" IsEnabled="{Binding CanEdit}"
+                                       Padding="12,6" />
+                        </WrapPanel>
+
+                        <!-- Fine adjustment of the yellow handles, 0.1 s per press -->
+                        <WrapPanel Margin="0,0,0,10">
+                            <TextBlock Text="จุดเริ่ม" VerticalAlignment="Center" Margin="0,0,6,0" Style="{StaticResource SecondaryText}" />
+                            <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="-0.1" Padding="10,4" Margin="0,0,4,0"
+                                       ToolTip="ถอยจุดเริ่ม 0.1 วินาที" AutomationProperties.Name="ถอยจุดเริ่ม 0.1 วินาที"
+                                       Command="{Binding NudgeStartCommand}" CommandParameter="-" IsEnabled="{Binding CanEdit}" />
+                            <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="+0.1" Padding="10,4" Margin="0,0,16,0"
+                                       ToolTip="เลื่อนจุดเริ่มไปข้างหน้า 0.1 วินาที" AutomationProperties.Name="เลื่อนจุดเริ่มไปข้างหน้า 0.1 วินาที"
+                                       Command="{Binding NudgeStartCommand}" CommandParameter="+" IsEnabled="{Binding CanEdit}" />
+                            <TextBlock Text="จุดสิ้นสุด" VerticalAlignment="Center" Margin="0,0,6,0" Style="{StaticResource SecondaryText}" />
+                            <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="-0.1" Padding="10,4" Margin="0,0,4,0"
+                                       ToolTip="ถอยจุดสิ้นสุด 0.1 วินาที" AutomationProperties.Name="ถอยจุดสิ้นสุด 0.1 วินาที"
+                                       Command="{Binding NudgeEndCommand}" CommandParameter="-" IsEnabled="{Binding CanEdit}" />
+                            <ui:Button MinHeight="34" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="+0.1" Padding="10,4"
+                                       ToolTip="เลื่อนจุดสิ้นสุดไปข้างหน้า 0.1 วินาที" AutomationProperties.Name="เลื่อนจุดสิ้นสุดไปข้างหน้า 0.1 วินาที"
+                                       Command="{Binding NudgeEndCommand}" CommandParameter="+" IsEnabled="{Binding CanEdit}" />
+                        </WrapPanel>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <ui:Button MinHeight="36" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                       Grid.Column="0" Content="ตั้งจุดเริ่ม ["
+                                       Command="{Binding SetStartToCurrentCommand}"
+                                       IsEnabled="{Binding CanEdit}"
+                                       HorizontalAlignment="Stretch" Margin="0,0,5,0" />
+
+                            <ui:Button MinHeight="36" CornerRadius="8" FocusVisualStyle="{StaticResource KeyboardFocus}"
+                                       Grid.Column="1" Content="ตั้งจุดสิ้นสุด ]"
+                                       Command="{Binding SetEndToCurrentCommand}"
+                                       IsEnabled="{Binding CanEdit}"
+                                       HorizontalAlignment="Stretch" Margin="5,0,0,0" />
+                        </Grid>
+                    </StackPanel>
+
+    </StackPanel>
+            </Border>
         </Grid>
     </ScrollViewer>
 </UserControl>

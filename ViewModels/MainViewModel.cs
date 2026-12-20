@@ -20,6 +20,9 @@ public sealed class MainViewModel : ObservableObject
     public OutputLocationViewModel OutputLocation { get; }
     private bool _isCompactNavigation;
     public bool IsCompactNavigation { get => _isCompactNavigation; set { if (SetProperty(ref _isCompactNavigation, value)) OnPropertyChanged(nameof(NavigationWidth)); } }
+    private bool _isShortWindow;
+    /// <summary>True when the window is short (small screen or high scaling); the sidebar then uses slimmer rows.</summary>
+    public bool IsShortWindow { get => _isShortWindow; set => SetProperty(ref _isShortWindow, value); }
     public double NavigationWidth => IsCompactNavigation ? 64 : 232;
     public HomeViewModel HomeVm { get; }
     public DownloaderViewModel DownloaderVm { get; }
@@ -27,13 +30,16 @@ public sealed class MainViewModel : ObservableObject
     public TrimmerViewModel TrimmerVm { get; }
     public AudioTrimmerViewModel AudioTrimmerVm { get; }
     public WorkspaceViewModel WorkspaceVm { get; }
+    public DownloadHistoryViewModel HistoryVm { get; }
     public SettingsViewModel SettingsVm { get; }
     private readonly DependencyService _dependencies;
     private readonly SettingsService _settings;
     private readonly IConfirmationService _confirmation;
 
     private string _currentTab;
-    public string CurrentTab { get => _currentTab; set => SetProperty(ref _currentTab, value); }
+    public string CurrentTab { get => _currentTab; set { if (SetProperty(ref _currentTab, value)) OnPropertyChanged(nameof(ShowClipboardBar)); } }
+    /// <summary>The clipboard offer is shown everywhere except the downloader page, which has the link box itself.</summary>
+    public bool ShowClipboardBar => HasClipboardLink && CurrentTab != "Downloader";
     private string _appStatus = "กำลังเตรียม MediaStudio...";
     public string AppStatus { get => _appStatus; set => SetProperty(ref _appStatus, value); }
     private bool _enginesReady;
@@ -76,14 +82,79 @@ public sealed class MainViewModel : ObservableObject
     };
     public string DownloaderNavTitle => DownloaderVm.ActiveDownloadsCount > 0 ? $"ดาวน์โหลด ({DownloaderVm.ActiveDownloadsCount})" : "ดาวน์โหลด";
     public string ConverterNavTitle => ConverterVm.ActiveConversionsCount > 0 ? $"แปลงไฟล์ ({ConverterVm.ActiveConversionsCount})" : "แปลงไฟล์";
+    // --- clipboard video link offer ---
+    // yt-dlp supports far more sites than this, but offering for every copied URL would be noise. Extend the list as needed.
+    private static readonly string[] VideoHosts =
+    {
+        "youtube.com", "youtu.be", "tiktok.com", "facebook.com", "fb.watch", "instagram.com", "twitter.com", "x.com",
+        "vimeo.com", "twitch.tv", "dailymotion.com", "bilibili.com", "b23.tv", "reddit.com", "soundcloud.com", "nicovideo.jp", "streamable.com"
+    };
+    private readonly HashSet<string> _offeredLinks = new(StringComparer.OrdinalIgnoreCase);
+    private string _clipboardLink = string.Empty;
+    public string ClipboardLink { get => _clipboardLink; private set { if (SetProperty(ref _clipboardLink, value)) { OnPropertyChanged(nameof(HasClipboardLink)); OnPropertyChanged(nameof(ShowClipboardBar)); } } }
+    public bool HasClipboardLink => !string.IsNullOrEmpty(ClipboardLink);
+    public Func<string?> ClipboardTextReader { get; set; } = ReadClipboardText;
+    public IRelayCommand AcceptClipboardLinkCommand { get; }
+    public IRelayCommand DismissClipboardLinkCommand { get; }
+
+    public static bool TryGetVideoLink(string? text, out string url)
+    {
+        url = string.Empty;
+        var candidate = text?.Trim();
+        if (string.IsNullOrEmpty(candidate) || candidate.Length > 2048 || candidate.Any(char.IsWhiteSpace)) return false;
+        if (!YtDlpService.IsWebUrl(candidate) || !Uri.TryCreate(candidate, UriKind.Absolute, out var uri)) return false;
+        var host = uri.Host.ToLowerInvariant();
+        if (!VideoHosts.Any(d => host == d || host.EndsWith("." + d, StringComparison.Ordinal))) return false;
+        url = candidate;
+        return true;
+    }
+
+    private static string? ReadClipboardText()
+    {
+        try { return System.Windows.Clipboard.ContainsText() ? System.Windows.Clipboard.GetText() : null; }
+        catch { return null; } // clipboard locked by another app
+    }
+
+    /// <summary>Called when the window is activated. Each link is offered once; dismissing or accepting never asks about it again.</summary>
+    public void CheckClipboard()
+    {
+        if (!_settings.Settings.WatchClipboardLinks || !EnginesReady || _dependencies.Operations.IsMaintenance) return;
+        if (!TryGetVideoLink(ClipboardTextReader(), out var link)) return;
+        if (HasClipboardLink || _offeredLinks.Contains(link)) return;
+        if (string.Equals(DownloaderVm.UrlInput?.Trim(), link, StringComparison.OrdinalIgnoreCase)) return;
+        if (_offeredLinks.Count >= 100) _offeredLinks.Clear();
+        _offeredLinks.Add(link);
+        ClipboardLink = link;
+    }
+
+    private async Task RedownloadAsync(string url)
+    {
+        if (!EnginesReady) { Navigate("Home"); return; }
+        Navigate("Downloader");
+        DownloaderVm.UrlInput = url;
+        await DownloaderVm.FetchInfoCommand.ExecuteAsync(null);
+    }
+
+    private async Task AcceptClipboardLinkAsync()
+    {
+        var link = ClipboardLink;
+        ClipboardLink = string.Empty;
+        if (string.IsNullOrEmpty(link)) return;
+        Navigate("Downloader");
+        DownloaderVm.UrlInput = link;
+        await DownloaderVm.FetchInfoCommand.ExecuteAsync(null);
+    }
+
     public IRelayCommand<string> NavigateCommand { get; }
     public IAsyncRelayCommand SetupEnginesCommand { get; }
 
     public MainViewModel(HomeViewModel homeVm, DownloaderViewModel downloaderVm, ConverterViewModel converterVm,
         TrimmerViewModel trimmerVm, AudioTrimmerViewModel audioTrimmerVm, WorkspaceViewModel workspaceVm,
         SettingsViewModel settingsVm, DependencyService dependencies, SettingsService settings, MediaWorkspace workspace,
-        IConfirmationService confirmation, OutputLocationViewModel? outputLocation = null)
+        IConfirmationService confirmation, OutputLocationViewModel? outputLocation = null, DownloadHistoryViewModel? historyVm = null)
     {
+        HistoryVm = historyVm ?? new DownloadHistoryViewModel(new DownloadHistoryService(persist: false));
+        HistoryVm.RedownloadRequested += async url => await RedownloadAsync(url);
         Workspace = workspace;
         OutputLocation = outputLocation ?? new OutputLocationViewModel(settings);
         HomeVm = homeVm;
@@ -105,6 +176,8 @@ public sealed class MainViewModel : ObservableObject
 
         NavigateCommand = new RelayCommand<string>(Navigate);
         SetupEnginesCommand = new AsyncRelayCommand(ConfirmAndSetupEnginesAsync);
+        AcceptClipboardLinkCommand = new AsyncRelayCommand(AcceptClipboardLinkAsync);
+        DismissClipboardLinkCommand = new RelayCommand(() => ClipboardLink = string.Empty);
         HomeVm.NavigationRequested += Navigate;
         workspace.TransferRequested += OnTransferRequested;
         dependencies.DownloadProgressChanged += (name, progress) =>
@@ -122,9 +195,15 @@ public sealed class MainViewModel : ObservableObject
 
     public async Task InitializeOnStartupAsync()
     {
+        if (_settings.StartupNotice is { } notice)
+        {
+            AppStatus = notice;
+            _confirmation.Notify("เปลี่ยนโฟลเดอร์บันทึกอัตโนมัติ", notice);
+        }
         if (_dependencies.IsReady)
         {
             SetReadyState();
+            StartBackgroundYtDlpUpdate();
             if (_settings.Settings.HasCompletedOnboarding && _settings.Settings.LastVisitedTab != "Home")
                 Navigate(_settings.Settings.LastVisitedTab);
             return;
@@ -141,6 +220,26 @@ public sealed class MainViewModel : ObservableObject
             EngineState = EngineUiState.Cancelled;
             AppStatus = "เลือกติดตั้งภายหลังได้จากหน้าเริ่มต้น";
         }
+    }
+
+    // Quiet check at startup. Skipped when the user turned it off and in isolated-data runs (tests, smoke checks), which must not use the network.
+    public void StartBackgroundYtDlpUpdate()
+    {
+        if (!_settings.Settings.AutoUpdateYtDlp) return;
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MEDIASTUDIO_APPDATA_DIR"))) return;
+        _ = RunYtDlpUpdateAsync();
+    }
+
+    public async Task RunYtDlpUpdateAsync()
+    {
+        try
+        {
+            var update = await _dependencies.CheckYtDlpUpdateAsync();
+            if (update is null || !update.IsNewer) return;
+            if (await _dependencies.InstallYtDlpUpdateAsync(update))
+                AppStatus = $"อัปเดต yt-dlp เป็นรุ่น {update.Latest} แล้ว";
+        }
+        catch { /* offline, rate limited or busy: try again at the next launch */ }
     }
 
     private async Task ConfirmAndSetupEnginesAsync()
@@ -218,14 +317,20 @@ public sealed class MainViewModel : ObservableObject
             AppStatus = "กรุณารอให้เอนจินพร้อมก่อนเปิดเครื่องมือ";
             return;
         }
+        if (tabName == "Files") tabName = _lastFilesTab;
         CurrentTab = NormalizeTab(tabName);
+        if (CurrentTab is "Workspace" or "History") _lastFilesTab = CurrentTab;
         if (CurrentTab == "Trimmer") TrimmerVm.RefreshOutputAvailability();
         else if (CurrentTab == "AudioTrimmer") AudioTrimmerVm.RefreshOutputAvailability();
         else if (CurrentTab == "Workspace") Workspace.PruneMissingFiles();
+        else if (CurrentTab == "History") HistoryVm.Refresh();
         if (RequiresEngines(CurrentTab)) _settings.Settings.HasCompletedOnboarding = true;
         _settings.Settings.LastVisitedTab = CurrentTab;
         _settings.SaveSettings();
     }
+
+    /// <summary>The page the "ไฟล์ของฉัน" sidebar item opens: whichever of library / download history was open last.</summary>
+    private string _lastFilesTab = "Workspace";
 
     private async void OnTransferRequested(MediaAsset asset, ToolDestination destination)
     {
@@ -262,5 +367,5 @@ public sealed class MainViewModel : ObservableObject
     }
 
     private static bool RequiresEngines(string tab) => tab is "Downloader" or "Converter" or "Trimmer" or "AudioTrimmer";
-    private static string NormalizeTab(string? tab) => tab is "Home" or "Downloader" or "Converter" or "Trimmer" or "AudioTrimmer" or "Workspace" or "Settings" ? tab : "Home";
+    private static string NormalizeTab(string? tab) => tab is "Home" or "Downloader" or "Converter" or "Trimmer" or "AudioTrimmer" or "Workspace" or "History" or "Settings" ? tab : tab == "Files" ? "Workspace" : "Home";
 }
