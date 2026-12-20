@@ -8,11 +8,12 @@
     <SolidColorBrush x:Key="StudioSurfaceBrush" Color="#2C2C28" />
     <SolidColorBrush x:Key="StudioSurfaceElevatedBrush" Color="#383834" />
     <SolidColorBrush x:Key="StudioBorderSubtleBrush" Color="#444441" />
-    <SolidColorBrush x:Key="StudioAccentBrush" Color="#D97757" />
+    <SolidColorBrush x:Key="StudioAccentBrush" Color="#DF8C71" />
+    <SolidColorBrush x:Key="StudioOnAccentBrush" Color="#21211D" />
     <SolidColorBrush x:Key="StudioAccentSoftBrush" Color="#22D97757" />
     <SolidColorBrush x:Key="StudioCyanBrush" Color="#6EA8E6" />
     <SolidColorBrush x:Key="StudioEmeraldBrush" Color="#9BBF6A" />
-    <SolidColorBrush x:Key="StudioVioletBrush" Color="#9D92EC" />
+    <SolidColorBrush x:Key="StudioVioletBrush" Color="#A297ED" />
     <SolidColorBrush x:Key="StudioAmberBrush" Color="#D4A27F" />
     <SolidColorBrush x:Key="StudioHeroBorderBrush" Color="#4E4E49" />
     <SolidColorBrush x:Key="StudioDropStrokeBrush" Color="#6B6B66" />

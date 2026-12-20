@@ -107,15 +107,15 @@
                     <!-- Time Inputs & Output Format -->
                     <WrapPanel Margin="0,0,0,14">
                         <StackPanel Width="180" Margin="0,0,12,8">
-                            <ui:TextBlock TextWrapping="Wrap" Text="เวลาเริ่ม (วินาที)" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,4" />
-                            <TextBox AutomationProperties.Name="เวลาเริ่มเสียงเป็นวินาที"
-                                     Text="{Binding StartSeconds, UpdateSourceTrigger=PropertyChanged, StringFormat=F3}"
+                            <ui:TextBlock TextWrapping="Wrap" Text="เวลาเริ่ม (นาที:วินาที)" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox AutomationProperties.Name="เวลาเริ่มเสียง เช่น 1:30 หรือ 90"
+                                     Text="{Binding StartSeconds, Converter={StaticResource SecondsToTimeTextConverter}, UpdateSourceTrigger=LostFocus}" KeyDown="TimeBox_KeyDown"
                                      IsEnabled="{Binding HasLoadedFile}" />
                         </StackPanel>
                         <StackPanel Width="180" Margin="0,0,12,8">
-                            <ui:TextBlock TextWrapping="Wrap" Text="เวลาสิ้นสุด (วินาที)" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,4" />
-                            <TextBox AutomationProperties.Name="เวลาสิ้นสุดเสียงเป็นวินาที"
-                                     Text="{Binding EndSeconds, UpdateSourceTrigger=PropertyChanged, StringFormat=F3}"
+                            <ui:TextBlock TextWrapping="Wrap" Text="เวลาสิ้นสุด (นาที:วินาที)" FontSize="12.5" Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,0,0,4" />
+                            <TextBox AutomationProperties.Name="เวลาสิ้นสุดเสียง เช่น 1:30 หรือ 90"
+                                     Text="{Binding EndSeconds, Converter={StaticResource SecondsToTimeTextConverter}, UpdateSourceTrigger=LostFocus}" KeyDown="TimeBox_KeyDown"
                                      IsEnabled="{Binding HasLoadedFile}" />
                         </StackPanel>
                         <Border Style="{StaticResource SubtleSurface}" Padding="14,8" Margin="0,0,12,8" MinWidth="160">

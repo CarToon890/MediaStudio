@@ -73,3 +73,13 @@ public class TabMatchesConverter : IMultiValueConverter
     public object[] ConvertBack(object value, Type[] targetTypes, object parameter, CultureInfo culture)
         => throw new NotSupportedException();
 }
+
+/// <summary>Seconds in the view model, "m:ss.fff" (h:mm:ss.fff from one hour) in a time box. Typing "90", "1:30" or "1:02:03.5" all work; anything else leaves the value unchanged.</summary>
+public class SecondsToTimeTextConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+        => value is double seconds ? MediaStudio.Services.TrimTimelineMath.FormatPrecise(seconds) : string.Empty;
+
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+        => MediaStudio.Services.TrimTimelineMath.TryParseTime(value as string, out var seconds) ? seconds : Binding.DoNothing;
+}

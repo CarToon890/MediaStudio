@@ -208,6 +208,16 @@ public partial class AudioTrimmerView : UserControl
         catch { }
     }
 
+    // Enter applies the typed time without leaving the box (the binding commits on focus loss).
+    private void TimeBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter || sender is not System.Windows.Controls.TextBox box) return;
+        box.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
+        box.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateTarget();
+        box.SelectAll();
+        e.Handled = true;
+    }
+
     private void UserControl_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (DataContext is not AudioTrimmerViewModel vm || Keyboard.FocusedElement is TextBox) return;

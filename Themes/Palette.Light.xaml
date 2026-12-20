@@ -10,6 +10,7 @@
     <SolidColorBrush x:Key="StudioSurfaceElevatedBrush" Color="#EFEFEE" />
     <SolidColorBrush x:Key="StudioBorderSubtleBrush" Color="#DAD9D4" />
     <SolidColorBrush x:Key="StudioAccentBrush" Color="#A1573E" />
+    <SolidColorBrush x:Key="StudioOnAccentBrush" Color="#FFFFFF" />
     <SolidColorBrush x:Key="StudioAccentSoftBrush" Color="#1FA1573E" />
     <SolidColorBrush x:Key="StudioCyanBrush" Color="#2B6AB6" />
     <SolidColorBrush x:Key="StudioEmeraldBrush" Color="#4C7500" />

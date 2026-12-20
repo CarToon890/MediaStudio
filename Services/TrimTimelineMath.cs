@@ -41,6 +41,34 @@ public static class TrimTimelineMath
         return h > 0 ? $"{h}:{m:00}:{s:00}.{f}" : $"{m}:{s:00}.{f}";
     }
 
+    /// <summary>m:ss.fff, or h:mm:ss.fff from one hour: the text shown in the start/end boxes.</summary>
+    public static string FormatPrecise(double seconds)
+    {
+        var ms = (long)Math.Round(Math.Max(0, seconds) * 1000, MidpointRounding.AwayFromZero);
+        var h = ms / 3600000; var mi = ms / 60000 % 60; var s = ms / 1000 % 60; var f = ms % 1000;
+        return h > 0 ? $"{h}:{mi:00}:{s:00}.{f:000}" : $"{mi}:{s:00}.{f:000}";
+    }
+
+    /// <summary>Reads "90", "90.5", "1:30", "1:30.25" or "1:02:03.5" (a comma works as the decimal mark) into seconds; false when it is not a time.</summary>
+    public static bool TryParseTime(string? text, out double seconds)
+    {
+        seconds = 0;
+        if (string.IsNullOrWhiteSpace(text)) return false;
+        var parts = text.Trim().Replace(',', '.').Split(':');
+        if (parts.Length > 3) return false;
+        double total = 0;
+        for (var i = 0; i < parts.Length; i++)
+        {
+            var last = i == parts.Length - 1;
+            var style = last ? System.Globalization.NumberStyles.AllowDecimalPoint : System.Globalization.NumberStyles.None;
+            if (!double.TryParse(parts[i], style, System.Globalization.CultureInfo.InvariantCulture, out var value) || value < 0 || double.IsInfinity(value)) return false;
+            if (!last && parts[i].Length == 0) return false;
+            total = total * 60 + value;
+        }
+        seconds = total;
+        return true;
+    }
+
     /// <summary>New value for a handle after a key press, or null if the key does nothing. <paramref name="part"/> is Start or End.</summary>
     public static double? KeyTarget(Part part, string key, bool shift, double start, double end, double total)
     {

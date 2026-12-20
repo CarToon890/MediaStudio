@@ -208,13 +208,13 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Ellipse Width="7" Height="7" Fill="{DynamicResource StudioEmeraldBrush}" Margin="0,0,6,0" />
-                                            <ui:TextBlock Text="เริ่ม (วินาที)" FontSize="12" FontWeight="SemiBold" />
+                                            <ui:TextBlock Text="เริ่ม (นาที:วินาที)" FontSize="12" FontWeight="SemiBold" />
                                         </StackPanel>
                                         <ui:Button Grid.Column="1" MinHeight="26" CornerRadius="6" FocusVisualStyle="{StaticResource KeyboardFocus}"
                                                    Content="ไปจุดนี้" Command="{Binding SeekToStartCommand}" Padding="6,2" FontSize="11" />
                                     </Grid>
-                                    <TextBox AutomationProperties.Name="เวลาเริ่มวิดีโอเป็นวินาที"
-                                             Text="{Binding StartSeconds, UpdateSourceTrigger=PropertyChanged, StringFormat=F2}"
+                                    <TextBox AutomationProperties.Name="เวลาเริ่มวิดีโอ เช่น 1:30 หรือ 90"
+                                             Text="{Binding StartSeconds, Converter={StaticResource SecondsToTimeTextConverter}, UpdateSourceTrigger=LostFocus}" KeyDown="TimeBox_KeyDown"
                                              IsEnabled="{Binding CanEdit}" />
                                 </StackPanel>
                             </Border>
@@ -228,13 +228,13 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                             <Ellipse Width="7" Height="7" Fill="{DynamicResource StudioAmberBrush}" Margin="0,0,6,0" />
-                                            <ui:TextBlock Text="สิ้นสุด (วินาที)" FontSize="12" FontWeight="SemiBold" />
+                                            <ui:TextBlock Text="สิ้นสุด (นาที:วินาที)" FontSize="12" FontWeight="SemiBold" />
                                         </StackPanel>
                                         <ui:Button Grid.Column="1" MinHeight="26" CornerRadius="6" FocusVisualStyle="{StaticResource KeyboardFocus}"
                                                    Content="ไปจุดนี้" Command="{Binding SeekToEndCommand}" Padding="6,2" FontSize="11" />
                                     </Grid>
-                                    <TextBox AutomationProperties.Name="เวลาสิ้นสุดวิดีโอเป็นวินาที"
-                                             Text="{Binding EndSeconds, UpdateSourceTrigger=PropertyChanged, StringFormat=F2}"
+                                    <TextBox AutomationProperties.Name="เวลาสิ้นสุดวิดีโอ เช่น 1:30 หรือ 90"
+                                             Text="{Binding EndSeconds, Converter={StaticResource SecondsToTimeTextConverter}, UpdateSourceTrigger=LostFocus}" KeyDown="TimeBox_KeyDown"
                                              IsEnabled="{Binding CanEdit}" />
                                 </StackPanel>
                             </Border>
