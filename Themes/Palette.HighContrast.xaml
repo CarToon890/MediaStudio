@@ -7,6 +7,7 @@
     <SolidColorBrush x:Key="StudioSurfaceBrush" Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="StudioSurfaceElevatedBrush" Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="StudioBorderSubtleBrush" Color="{x:Static SystemColors.WindowTextColor}" />
+    <SolidColorBrush x:Key="StudioOnAccentBrush" Color="{x:Static SystemColors.WindowColor}" />
     <SolidColorBrush x:Key="StudioAccentBrush" Color="{x:Static SystemColors.HotTrackColor}" />
     <SolidColorBrush x:Key="StudioAccentSoftBrush" Color="{x:Static SystemColors.ControlColor}" />
     <SolidColorBrush x:Key="StudioCyanBrush" Color="{x:Static SystemColors.WindowTextColor}" />

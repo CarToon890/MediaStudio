@@ -94,6 +94,7 @@
 
     <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
     <converters:InverseBooleanConverter x:Key="InverseBooleanConverter" />
+    <converters:SecondsToTimeTextConverter x:Key="SecondsToTimeTextConverter" />
     <converters:InverseBooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter" />
     <converters:ActiveTabAppearanceConverter x:Key="ActiveTabAppearanceConverter" />
     <converters:TabMatchesConverter x:Key="TabMatchesConverter" />

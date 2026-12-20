@@ -137,6 +137,21 @@ public static class Release130Regression
         Console.WriteLine("PASS: interface motion rules");
     }
 
+    public static void RunTimeText()
+    {
+        foreach (var (text, expected) in new[] { ("90", 90.0), ("90.5", 90.5), ("1:30", 90.0), ("1:30.25", 90.25), ("1:02:03.5", 3723.5), ("0:05,5", 5.5), (" 2:00 ", 120.0) })
+            Check(TrimTimelineMath.TryParseTime(text, out var s) && Math.Abs(s - expected) < 1e-9, $"time '{text}' reads as {expected}");
+        foreach (var bad in new[] { "", "  ", "abc", "1:", ":30", "-5", "1:2:3:4", "1.2.3", "1:-5", "1e3" })
+            Check(!TrimTimelineMath.TryParseTime(bad, out _), $"'{bad}' is not a time");
+        Check(TrimTimelineMath.FormatPrecise(0) == "0:00.000" && TrimTimelineMath.FormatPrecise(90.25) == "1:30.250" && TrimTimelineMath.FormatPrecise(3723.5) == "1:02:03.500", "time box text format");
+        foreach (var seconds in new[] { 0.0, 0.001, 59.999, 60.0, 3599.999, 3600.0, 7325.125 })
+            Check(TrimTimelineMath.TryParseTime(TrimTimelineMath.FormatPrecise(seconds), out var back) && Math.Abs(back - seconds) < 0.0006, $"{seconds} survives format and parse");
+        var converter = new MediaStudio.Converters.SecondsToTimeTextConverter();
+        Check((string)converter.Convert(75.5, typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture) == "1:15.500", "converter shows minutes:seconds");
+        Check(ReferenceEquals(converter.ConvertBack("nonsense", typeof(double), null!, System.Globalization.CultureInfo.InvariantCulture), System.Windows.Data.Binding.DoNothing), "converter keeps the old value on bad text");
+        Console.WriteLine("PASS: trim time boxes read and show minutes:seconds");
+    }
+
     public static void RunConverterSummary()
     {
         var summarize = typeof(MediaStudio.ViewModels.ConverterViewModel).GetMethod("Summarize", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public)!;
@@ -179,7 +194,7 @@ public static class Release130Regression
         var reference = sets.First().Value;
         foreach (var (name, set) in sets) Check(set.SetEquals(reference), $"{name} defines a different set of roles ({string.Join(", ", set.Except(reference).Concat(reference.Except(set)))})");
 
-        // readable text: the colours used for text on surfaces must keep 4.5:1 in the light palette (dark palette is reported, not enforced here)
+        // readable text: the colours used for text on surfaces must keep 4.5:1 in both the light and the dark palette
         foreach (var palette in palettes.Where(p => p.Contains("Light") || p.Contains("Dark")))
         {
             var colors = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(palette), "x:Key=\"Studio(\\w+)Brush\" Color=\"#([0-9A-Fa-f]{6,8})\"")
@@ -189,11 +204,10 @@ public static class Release130Regression
                 {
                     var ratio = Contrast(colors[text], colors[background]);
                     var line = $"{Path.GetFileName(palette)}: {text} on {background} = {ratio:F2}:1";
-                    if (palette.Contains("Light")) Check(ratio >= 4.5, line + " is below 4.5:1");
-                    else if (ratio < 4.5) Console.WriteLine("NOTE " + line + " (dark palette, unchanged)");
+                    Check(ratio >= 4.5, line + " is below 4.5:1");
                 }
         }
-        Console.WriteLine($"PASS: palette consistency ({used.Count} colour roles in {pages.Count} pages, {palettes.Length} palette(s), same roles everywhere, light text contrast)");
+        Console.WriteLine($"PASS: palette consistency ({used.Count} colour roles in {pages.Count} pages, {palettes.Length} palette(s), same roles everywhere, text contrast in light and dark)");
     }
 
     private static double Contrast(string foregroundHex, string backgroundHex)
