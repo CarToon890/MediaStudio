@@ -39,6 +39,21 @@
                     </StackPanel>
                 </Border>
 
+                <!-- Shortcuts: only created when asked for -->
+                <Border Style="{StaticResource Surface}" Margin="0,10,0,0" Visibility="{Binding CanCreateShortcuts, Converter={StaticResource BooleanToVisibilityConverter}}">
+                    <StackPanel>
+                        <ui:TextBlock TextWrapping="Wrap" Text="ทางลัดเปิดโปรแกรม" FontSize="15" FontWeight="SemiBold" />
+                        <ui:TextBlock TextWrapping="Wrap" Text="สร้างเมื่อกดปุ่มเท่านั้น ทางลัดชี้ไปที่ไฟล์โปรแกรมตำแหน่งนี้ ถ้าย้ายโฟลเดอร์โปรแกรมให้กดสร้างใหม่"
+                                      Foreground="{DynamicResource TextFillColorSecondaryBrush}" Margin="0,3,0,10" />
+                        <WrapPanel>
+                            <ui:Button MinHeight="36" Margin="0,0,8,6" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="{Binding DesktopShortcutButtonText}" Command="{Binding CreateDesktopShortcutCommand}" />
+                            <ui:Button MinHeight="36" Margin="0,0,8,6" FocusVisualStyle="{StaticResource KeyboardFocus}" Content="{Binding StartMenuShortcutButtonText}" Command="{Binding CreateStartMenuShortcutCommand}" />
+                        </WrapPanel>
+                        <TextBlock Text="{Binding ShortcutStatus}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,4,0,0"
+                                   Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                    </StackPanel>
+                </Border>
+
                 <TextBlock Text="การแสดงผล" Style="{StaticResource SectionTitle}" Margin="0,14,0,10" AutomationProperties.HeadingLevel="Level2" />
                 <!-- Appearance -->
                 <Border Style="{StaticResource Surface}">

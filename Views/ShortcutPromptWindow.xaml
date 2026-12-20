@@ -1,0 +1,18 @@
+<Window x:Class="MediaStudio.Views.ShortcutPromptWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ทางลัด MediaStudio" Width="440" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
+        Background="{DynamicResource StudioCanvasBrush}" Foreground="{DynamicResource TextFillColorPrimaryBrush}">
+    <StackPanel Margin="24,20,24,20">
+        <TextBlock Text="สร้างทางลัดไว้เปิดโปรแกรมไหม?" FontSize="17" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <TextBlock Text="จะสร้างก็ต่อเมื่อคุณติ๊กเลือกด้านล่าง โปรแกรมถามแค่ครั้งเดียว และสร้างทีหลังได้จาก ตั้งค่า"
+                   TextWrapping="Wrap" Margin="0,6,0,14" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+        <CheckBox x:Name="DesktopBox" Content="บนเดสก์ท็อป" IsChecked="True" Margin="0,0,0,8" AutomationProperties.Name="สร้างทางลัดบนเดสก์ท็อป" />
+        <CheckBox x:Name="StartBox" Content="ในเมนู Start" IsChecked="True" Margin="0,0,0,18" AutomationProperties.Name="สร้างทางลัดในเมนู Start" />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button x:Name="CreateButton" Content="สร้างทางลัด" IsDefault="True" MinWidth="110" MinHeight="34" Margin="0,0,8,0" Click="Create_Click" />
+            <Button Content="ไม่ต้อง" IsCancel="True" MinWidth="90" MinHeight="34" />
+        </StackPanel>
+    </StackPanel>
+</Window>

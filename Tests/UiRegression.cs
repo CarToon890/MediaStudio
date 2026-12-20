@@ -45,7 +45,11 @@ internal static class UiRegression
                     var video = new TrimmerViewModel(ffmpeg, settings, dependency, workspace);
                     var audio = new AudioTrimmerViewModel(ffmpeg, settings, dependency, workspace);
                     var location = new OutputLocationViewModel(settings);
-                    var settingsVm = new SettingsViewModel(settings, dependency, new NoConsent(), new AppUpdateService(), location, gpu);
+                    var shortcutRoot = Directory.CreateDirectory(Path.Combine(root, "ui-shortcuts")).FullName;
+                    var fakeExe = Path.Combine(shortcutRoot, "MediaStudio.exe");
+                    File.WriteAllText(fakeExe, "x");
+                    var settingsVm = new SettingsViewModel(settings, dependency, new NoConsent(), new AppUpdateService(), location, gpu,
+                        new ShortcutService(Path.Combine(shortcutRoot, "desktop"), Path.Combine(shortcutRoot, "start"), fakeExe));
                     var vm = new MainViewModel(new HomeViewModel(workspace), downloader, converter, video, audio, new WorkspaceViewModel(workspace), settingsVm, dependency, settings, workspace, new NoConsent(), location, new DownloadHistoryViewModel(downloadHistory));
                     // The window gets its own coordinator: closing it while a view-model still holds a lease triggers the
                     // shutdown path, which would permanently cancel the dependency shared with the later checks.
@@ -284,6 +288,9 @@ internal static class UiRegression
                     converter.ConversionList[0].TargetFormat = "MP4";
                     await Flush();
                     Check(gifActions.HasTransferTargets, "Compatible destinations must reappear when result type changes");
+                    var prompt = new MediaStudio.Views.ShortcutPromptWindow();
+                    Capture(prompt, Path.Combine(capture, "ShortcutPrompt-dark.png"), 1.5, 440, 230);
+                    Check(prompt.Content is FrameworkElement { ActualHeight: > 150 }, "shortcut question lays out");
                     // Preserve numeric time fields as a keyboard alternative to waveform dragging.
                     Check(Descendants(window).OfType<TextBox>().Any(x => System.Windows.Automation.AutomationProperties.GetName(x) == "เวลาเริ่มเสียง เช่น 1:30 หรือ 90"), "Audio numeric keyboard alternative missing");
                     await PreviewEfficiencyRegression.RunAsync(window, vm);

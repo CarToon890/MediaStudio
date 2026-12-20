@@ -31,6 +31,7 @@ public partial class App : Application
         serviceCollection.AddSingleton<MediaWorkspace>();
         serviceCollection.AddSingleton<DownloadHistoryService>();
         serviceCollection.AddSingleton<IConfirmationService, ConfirmationService>();
+        serviceCollection.AddSingleton<ShortcutService>();
         serviceCollection.AddSingleton<IAppUpdateService, AppUpdateService>();
 
         // Register ViewModels

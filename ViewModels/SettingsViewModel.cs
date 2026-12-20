@@ -27,6 +27,33 @@ public class SettingsViewModel : ObservableObject
     public string AppVersion => $"MediaStudio v{_currentVersion.ToString(3)}";
     public string CurrentVersionDisplay => $"เวอร์ชันปัจจุบัน {_currentVersion.ToString(3)}";
 
+    private readonly ShortcutService? _shortcuts;
+    private string _shortcutStatus = string.Empty;
+    public bool CanCreateShortcuts => _shortcuts?.CanCreate == true;
+    public IRelayCommand CreateDesktopShortcutCommand { get; }
+    public IRelayCommand CreateStartMenuShortcutCommand { get; }
+    public string ShortcutStatus { get => _shortcutStatus; private set => SetProperty(ref _shortcutStatus, value); }
+    public string DesktopShortcutButtonText => _shortcuts?.Exists(ShortcutLocation.Desktop) == true ? "สร้างทางลัดบนเดสก์ท็อปใหม่" : "สร้างทางลัดบนเดสก์ท็อป";
+    public string StartMenuShortcutButtonText => _shortcuts?.Exists(ShortcutLocation.StartMenu) == true ? "สร้างทางลัดในเมนู Start ใหม่" : "ใส่ในเมนู Start";
+
+    private void RefreshShortcutState()
+    {
+        OnPropertyChanged(nameof(DesktopShortcutButtonText));
+        OnPropertyChanged(nameof(StartMenuShortcutButtonText));
+    }
+
+    private void MakeShortcut(ShortcutLocation location)
+    {
+        if (_shortcuts is null) return;
+        try
+        {
+            _shortcuts.Create(location);
+            ShortcutStatus = location == ShortcutLocation.Desktop ? "สร้างทางลัดบนเดสก์ท็อปแล้ว" : "ใส่ MediaStudio ในเมนู Start แล้ว";
+        }
+        catch (Exception ex) { ShortcutStatus = "สร้างทางลัดไม่สำเร็จ: " + ex.Message; }
+        RefreshShortcutState();
+    }
+
     public OutputLocationViewModel OutputLocation { get; }
     public string DownloadPath { get => _settingsService.Settings.DownloadDirectory; set => OutputLocation.ChangeDirectory(value); }
 
@@ -126,8 +153,13 @@ public class SettingsViewModel : ObservableObject
 
     public SettingsViewModel(SettingsService settingsService, DependencyService dependencyService,
         IConfirmationService confirmationService, IAppUpdateService appUpdateService,
-        OutputLocationViewModel? outputLocation = null, GpuCapabilityService? gpuCapabilities = null)
+        OutputLocationViewModel? outputLocation = null, GpuCapabilityService? gpuCapabilities = null,
+        ShortcutService? shortcuts = null)
     {
+        _shortcuts = shortcuts;
+        CreateDesktopShortcutCommand = new RelayCommand(() => MakeShortcut(ShortcutLocation.Desktop));
+        CreateStartMenuShortcutCommand = new RelayCommand(() => MakeShortcut(ShortcutLocation.StartMenu));
+        RefreshShortcutState();
         _settingsService = settingsService;
         _dependencyService = dependencyService;
         _confirmationService = confirmationService;

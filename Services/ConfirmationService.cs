@@ -9,6 +9,8 @@ public interface IConfirmationService
     void Notify(string title, string message) { }
     bool ConfirmCloseWhileBusy() => true;
     bool ConfirmYtDlpUpdate(string currentVersion, string latestVersion) => false;
+    /// <summary>The one-time first-run question about shortcuts; null means "no shortcuts" (also the answer when nothing can be asked).</summary>
+    ShortcutChoice? AskShortcuts() => null;
 }
 
 public sealed class ConfirmationService : IConfirmationService
@@ -26,6 +28,13 @@ public sealed class ConfirmationService : IConfirmationService
 
     public void Notify(string title, string message) =>
         MessageBox.Show(message, title, MessageBoxButton.OK, MessageBoxImage.Warning);
+
+    public ShortcutChoice? AskShortcuts()
+    {
+        var window = new MediaStudio.Views.ShortcutPromptWindow();
+        if (Application.Current?.MainWindow is { IsLoaded: true } owner && !ReferenceEquals(owner, window)) window.Owner = owner;
+        return window.ShowDialog() == true ? window.Choice : null;
+    }
 
     public bool ConfirmCloseWhileBusy() =>
         MessageBox.Show("ยังมีงานดาวน์โหลด แปลง หรือตัดไฟล์ที่กำลังทำงานอยู่\n\nหากปิดโปรแกรมตอนนี้ งานทั้งหมดจะถูกหยุดและไฟล์ที่ทำค้างไว้จะถูกลบ",
