@@ -98,6 +98,7 @@ try
     Release130Regression.RunFilesNavigation();
     Release130Regression.RunMotionRules();
     Release130Regression.RunTimeText();
+    Release130Regression.RunShortcuts(root, dependency);
     Release130Regression.RunConverterSummary();
     Release130Regression.RunPaletteConsistency();
     Release130Regression.RunThemeChoice(root);

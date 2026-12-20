@@ -151,8 +151,10 @@ public sealed class MainViewModel : ObservableObject
     public MainViewModel(HomeViewModel homeVm, DownloaderViewModel downloaderVm, ConverterViewModel converterVm,
         TrimmerViewModel trimmerVm, AudioTrimmerViewModel audioTrimmerVm, WorkspaceViewModel workspaceVm,
         SettingsViewModel settingsVm, DependencyService dependencies, SettingsService settings, MediaWorkspace workspace,
-        IConfirmationService confirmation, OutputLocationViewModel? outputLocation = null, DownloadHistoryViewModel? historyVm = null)
+        IConfirmationService confirmation, OutputLocationViewModel? outputLocation = null, DownloadHistoryViewModel? historyVm = null,
+        ShortcutService? shortcuts = null)
     {
+        _shortcuts = shortcuts;
         HistoryVm = historyVm ?? new DownloadHistoryViewModel(new DownloadHistoryService(persist: false));
         HistoryVm.RedownloadRequested += async url => await RedownloadAsync(url);
         Workspace = workspace;
@@ -193,7 +195,37 @@ public sealed class MainViewModel : ObservableObject
         ConverterVm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(ConverterViewModel.ActiveConversionsCount)) OnPropertyChanged(nameof(ConverterNavTitle)); };
     }
 
+    private readonly ShortcutService? _shortcuts;
+
+    /// <summary>Asks once whether to put MediaStudio on the desktop / Start menu. Never during the engine question, never twice, and nothing is made unless the box is ticked.</summary>
+    internal void OfferShortcutsOnce()
+    {
+        var settings = _settings.Settings;
+        if (_shortcuts is null || settings.HasSeenShortcutPrompt || !_shortcuts.CanCreate) return;
+        settings.HasSeenShortcutPrompt = true;
+        _settings.SaveSettings();
+        try
+        {
+            if (_confirmation.AskShortcuts() is not { } choice) return;
+            var made = new List<string>();
+            if (choice.Desktop) { _shortcuts.Create(ShortcutLocation.Desktop); made.Add("เดสก์ท็อป"); }
+            if (choice.StartMenu) { _shortcuts.Create(ShortcutLocation.StartMenu); made.Add("เมนู Start"); }
+            if (made.Count > 0) AppStatus = "สร้างทางลัดที่ " + string.Join(" และ ", made) + " แล้ว";
+        }
+        catch (Exception ex) { AppStatus = "สร้างทางลัดไม่สำเร็จ: " + ex.Message; }
+    }
+
     public async Task InitializeOnStartupAsync()
+    {
+        try { await InitializeCoreAsync(); }
+        finally
+        {
+            // Isolated-data runs (tests, smoke checks) must not stop on a question or touch the user's desktop.
+            if (string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("MEDIASTUDIO_APPDATA_DIR"))) OfferShortcutsOnce();
+        }
+    }
+
+    private async Task InitializeCoreAsync()
     {
         if (_settings.StartupNotice is { } notice)
         {

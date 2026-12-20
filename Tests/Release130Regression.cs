@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using MediaStudio.Models;
 using MediaStudio.Services;
+using MediaStudio.ViewModels;
 
 // v1.3.0 regressions: unusable output folder at startup, shutdown cancellation, target-size compression.
 public static class Release130Regression
@@ -150,6 +151,66 @@ public static class Release130Regression
         Check((string)converter.Convert(75.5, typeof(string), null!, System.Globalization.CultureInfo.InvariantCulture) == "1:15.500", "converter shows minutes:seconds");
         Check(ReferenceEquals(converter.ConvertBack("nonsense", typeof(double), null!, System.Globalization.CultureInfo.InvariantCulture), System.Windows.Data.Binding.DoNothing), "converter keeps the old value on bad text");
         Console.WriteLine("PASS: trim time boxes read and show minutes:seconds");
+    }
+
+    private sealed class ShortcutAsker(ShortcutChoice? answer) : IConfirmationService
+    {
+        public int Asked;
+        public bool ConfirmEngineDownload(bool isRefresh) => false;
+        public bool ConfirmApplicationUpdate(string currentVersion, string latestVersion) => false;
+        public ShortcutChoice? AskShortcuts() { Asked++; return answer; }
+    }
+
+    public static void RunShortcuts(string root, DependencyService dependency)
+    {
+        var dir = Directory.CreateDirectory(Path.Combine(root, "shortcuts")).FullName;
+        var desktop = Directory.CreateDirectory(Path.Combine(dir, "desktop")).FullName;
+        var start = Path.Combine(dir, "start", "Programs"); // does not exist yet: must be created
+        var exe = Path.Combine(dir, "app", "MediaStudio.exe");
+        Directory.CreateDirectory(Path.GetDirectoryName(exe)!);
+        File.WriteAllText(exe, "x");
+
+        var service = new ShortcutService(desktop, start, exe);
+        Check(service.CanCreate && !service.Exists(ShortcutLocation.Desktop) && !service.Exists(ShortcutLocation.StartMenu), "nothing exists until asked for");
+        service.Create(ShortcutLocation.Desktop);
+        Check(service.Exists(ShortcutLocation.Desktop) && !service.Exists(ShortcutLocation.StartMenu), "desktop shortcut only");
+        Check(string.Equals(ShortcutService.ReadTarget(service.PathFor(ShortcutLocation.Desktop)), exe, StringComparison.OrdinalIgnoreCase), "shortcut points at the exe");
+        service.Create(ShortcutLocation.Desktop); // replaces without error
+        service.Create(ShortcutLocation.StartMenu);
+        Check(service.Exists(ShortcutLocation.StartMenu) && Directory.Exists(start), "start menu folder is created");
+        Check(!new ShortcutService(desktop, start, Path.Combine(dir, "app", "dotnet.exe")).CanCreate && !new ShortcutService(desktop, start, Path.Combine(dir, "gone", "MediaStudio.exe")).CanCreate, "no shortcut for a dev run or a missing exe");
+
+        // the first-run question: asked once, nothing made unless ticked
+        foreach (var (answer, wantDesktop, wantStart) in new (ShortcutChoice?, bool, bool)[] { (null, false, false), (new ShortcutChoice(true, false), true, false), (new ShortcutChoice(false, true), false, true) })
+        {
+            var d = Directory.CreateDirectory(Path.Combine(dir, "ask" + wantDesktop + wantStart, "d")).FullName;
+            var s = Path.Combine(dir, "ask" + wantDesktop + wantStart, "s");
+            var data = Directory.CreateDirectory(Path.Combine(dir, "ask" + wantDesktop + wantStart, "data")).FullName;
+            var settings = new SettingsService(data);
+            var workspace = new MediaWorkspace(Path.Combine(data, "w.json"));
+            using var ffmpeg = new FFmpegService(dependency);
+            var asker = new ShortcutAsker(answer);
+            var shortcuts = new ShortcutService(d, s, exe);
+            var main = new MainViewModel(new HomeViewModel(workspace), new DownloaderViewModel(new YtDlpService(dependency), settings, dependency, workspace),
+                new ConverterViewModel(ffmpeg, settings, dependency, workspace), new TrimmerViewModel(ffmpeg, settings, dependency, workspace), new AudioTrimmerViewModel(ffmpeg, settings, dependency, workspace),
+                new WorkspaceViewModel(workspace), new SettingsViewModel(settings, dependency, asker, new AppUpdateService()), dependency, settings, workspace, asker,
+                new OutputLocationViewModel(settings), null, shortcuts);
+            main.OfferShortcutsOnce();
+            main.OfferShortcutsOnce();
+            Check(asker.Asked == 1 && settings.Settings.HasSeenShortcutPrompt, "the shortcut question is asked once");
+            Check(shortcuts.Exists(ShortcutLocation.Desktop) == wantDesktop && shortcuts.Exists(ShortcutLocation.StartMenu) == wantStart, $"only ticked places get a shortcut (desktop {wantDesktop}, start {wantStart})");
+            Check(new SettingsService(data).Settings.HasSeenShortcutPrompt, "the answer is remembered on disk");
+        }
+
+        // Settings buttons create on demand
+        var sd = Directory.CreateDirectory(Path.Combine(dir, "btn", "d")).FullName;
+        var sdata = Directory.CreateDirectory(Path.Combine(dir, "btn", "data")).FullName;
+        var btnShortcuts = new ShortcutService(sd, Path.Combine(dir, "btn", "s"), exe);
+        var vm = new SettingsViewModel(new SettingsService(sdata), dependency, new ShortcutAsker(null), new AppUpdateService(), null, null, btnShortcuts);
+        Check(vm.CanCreateShortcuts && vm.DesktopShortcutButtonText == "สร้างทางลัดบนเดสก์ท็อป", "settings offer the shortcut");
+        vm.CreateDesktopShortcutCommand.Execute(null);
+        Check(btnShortcuts.Exists(ShortcutLocation.Desktop) && !btnShortcuts.Exists(ShortcutLocation.StartMenu) && vm.ShortcutStatus.Contains("เดสก์ท็อป") && vm.DesktopShortcutButtonText.Contains("ใหม่"), "settings button creates only that shortcut");
+        Console.WriteLine("PASS: shortcuts (on demand only, asked once, desktop/start menu, points at the exe)");
     }
 
     public static void RunConverterSummary()

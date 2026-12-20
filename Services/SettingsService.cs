@@ -19,6 +19,8 @@ public class AppSettings
     public bool WatchClipboardLinks { get; set; } = true;
     public bool HasCompletedOnboarding { get; set; }
     public bool HasSeenEnginePrompt { get; set; }
+    /// <summary>True once the one-time shortcut question was asked, whatever the answer was.</summary>
+    public bool HasSeenShortcutPrompt { get; set; }
     public string LastVisitedTab { get; set; } = "Home";
 }
 
