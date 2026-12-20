@@ -285,7 +285,7 @@ internal static class UiRegression
                     await Flush();
                     Check(gifActions.HasTransferTargets, "Compatible destinations must reappear when result type changes");
                     // Preserve numeric time fields as a keyboard alternative to waveform dragging.
-                    Check(Descendants(window).OfType<TextBox>().Any(x => System.Windows.Automation.AutomationProperties.GetName(x) == "เวลาเริ่มเสียงเป็นวินาที"), "Audio numeric keyboard alternative missing");
+                    Check(Descendants(window).OfType<TextBox>().Any(x => System.Windows.Automation.AutomationProperties.GetName(x) == "เวลาเริ่มเสียง เช่น 1:30 หรือ 90"), "Audio numeric keyboard alternative missing");
                     await PreviewEfficiencyRegression.RunAsync(window, vm);
                     await VerifyGpuDiagnosticsAsync(window, vm, settingsVm, dependency, () => gpuProbes);
                     File.WriteAllText(Path.Combine(capture, "README.txt"), "WPF render matrix: logical window sizes represent available work areas at the named display scales; RenderTargetBitmap uses matching DPI. These are simulated DPI layout captures, not a change to Windows display settings. Empty/content states, 50 queue items, actual media analysis and command bindings checked. Real multi-monitor movement and screen-reader behavior require separate device checks.");
